@@ -1,10 +1,11 @@
-import pygame
-from gui.pygame_controller import PygameGoController
+# main.py
+
+from gui.app import App
 
 
 def main():
-    pygame.init()
-    PygameGoController(board_size=9, cell_size=52).run()
+    app = App()
+    app.run()
 
 
 if __name__ == "__main__":
