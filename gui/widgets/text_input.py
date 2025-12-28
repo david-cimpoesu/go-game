@@ -1,13 +1,13 @@
-# gui/widgets/text_input.py
-
 import pygame
+from gui.rendering import theme
 
 
 class TextInput:
     def __init__(
         self,
         rect,
-        font,
+        font_key="display",
+        font_size=24,
         placeholder="",
         text_color=(30, 20, 10),
         placeholder_color=(130, 130, 130),
@@ -15,7 +15,11 @@ class TextInput:
         border_color=(80, 60, 40),
     ):
         self.rect = pygame.Rect(rect)
-        self.font = font
+
+        self.font_key = font_key
+        self.font_size = font_size
+        self.font = theme.get_font(font_key, font_size)
+
         self.placeholder = placeholder
         self.text = ""
         self.active = False
@@ -47,3 +51,8 @@ class TextInput:
             surf = self.font.render(self.placeholder, True, self.placeholder_color)
 
         surface.blit(surf, (self.rect.x + 10, self.rect.y + 8))
+
+    def set_font(self, font_key, font_size):
+        self.font_key = font_key
+        self.font_size = font_size
+        self.font = theme.get_font(font_key, font_size)

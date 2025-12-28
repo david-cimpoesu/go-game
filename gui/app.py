@@ -7,7 +7,7 @@ from gui.scenes.start_menu_scene import StartMenuScene
 
 
 class App:
-    def __init__(self, width=1200, height=1200, fps=60, supersample=2):
+    def __init__(self, width=1800, height=1000, fps=60, supersample=2):
         pygame.init()
         pygame.font.init()
         pygame.display.set_caption("Go")
@@ -20,16 +20,24 @@ class App:
         self.screen = pygame.display.set_mode((width, height), pygame.RESIZABLE)
 
         # Internal world surface (fixed aspect; will be letterboxed onto screen)
-        self.render_surface = pygame.Surface((width * supersample, height * supersample)).convert_alpha()
+        self.render_surface = pygame.Surface(
+            (width * supersample, height * supersample)
+        ).convert_alpha()
 
         # Computed every frame
         self._world_scale = 1.0
-        self._world_viewport = pygame.Rect(0, 0, self.screen.get_width(), self.screen.get_height())
+        self._world_viewport = pygame.Rect(
+            0, 0, self.screen.get_width(), self.screen.get_height()
+        )
 
         self.clock = pygame.time.Clock()
 
+        # Scene system
         self.scene_manager = SceneManager(self)
         self.scene_manager.set_scene(StartMenuScene(self))
+
+        # FORCE single initial layout pass (correct place)
+        self._handle_resize(self.screen.get_size())
 
     # ---------- mapping helpers ----------
     def screen_to_world(self, pos):
@@ -52,33 +60,37 @@ class App:
 
     # ---------- main loop ----------
     def run(self):
-        while self.running:
-            dt = self.clock.tick(self.fps) / 1000.0
+        try:
+            while self.running:
+                dt = self.clock.tick(self.fps) / 1000.0
 
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    self.running = False
+                for event in pygame.event.get():
+                    if event.type == pygame.QUIT:
+                        self.running = False
 
-                elif event.type == pygame.VIDEORESIZE:
-                    self._handle_resize(event.size)
+                    elif event.type == pygame.VIDEORESIZE:
+                        self._handle_resize(event.size)
 
-                else:
-                    self.scene_manager.handle_event(event)
+                    else:
+                        self.scene_manager.handle_event(event)
 
-            self.scene_manager.update(dt)
+                self.scene_manager.update(dt)
 
-            # 1) world render (fixed aspect)
-            self.scene_manager.render(self.render_surface)
+                # world render
+                self.scene_manager.render(self.render_surface)
 
-            # 2) letterbox blit to screen (uniform scale, no stretching)
-            self._blit_world_letterboxed()
+                # letterbox
+                self._blit_world_letterboxed()
 
-            # 3) UI overlay (not scaled)
-            self.scene_manager.render_ui(self.screen)
+                # UI overlay
+                self.scene_manager.render_ui(self.screen)
 
-            pygame.display.flip()
+                pygame.display.flip()
 
-        pygame.quit()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            pygame.quit()
 
     def _blit_world_letterboxed(self):
         sw, sh = self.screen.get_size()
@@ -97,7 +109,9 @@ class App:
         # wood-like background pentru bare
         self.screen.fill((160, 120, 80))
 
-        scaled = pygame.transform.smoothscale(self.render_surface, (dst_w, dst_h))
+        scaled = pygame.transform.smoothscale(
+            self.render_surface, (dst_w, dst_h)
+        )
         self.screen.blit(scaled, (dst_x, dst_y))
 
     def _handle_resize(self, size):

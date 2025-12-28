@@ -2,8 +2,8 @@
 
 import pygame
 from gui.scenes.base_scene import BaseScene
-from gui.scenes.game_scene import GameScene
 from gui.scenes.config_scene import ConfigScene
+from gui.rendering import theme
 
 
 class StartMenuScene(BaseScene):
@@ -12,9 +12,6 @@ class StartMenuScene(BaseScene):
 
         self.bg_color = (180, 140, 90)
         self.title_color = (30, 20, 10)
-
-        self.font_title = pygame.font.SysFont("serif", 96, bold=True)
-        self.font_button = pygame.font.SysFont("serif", 36)
 
         self.button_rect = None
 
@@ -26,14 +23,13 @@ class StartMenuScene(BaseScene):
                 )
 
     def render(self, surface):
-        # DOAR fundal (scaled)
         surface.fill(self.bg_color)
 
     def render_ui(self, screen):
-        # UI nescalat
         w, h = screen.get_size()
 
-        title = self.font_title.render("GO", True, self.title_color)
+        title_font = theme.get_font("display", 96)
+        title = title_font.render("GO", True, self.title_color)
         title_rect = title.get_rect(center=(w // 2, h // 3))
         screen.blit(title, title_rect)
 
@@ -46,8 +42,9 @@ class StartMenuScene(BaseScene):
             button_height
         )
 
-        pygame.draw.rect(screen, (90, 60, 30), self.button_rect, border_radius=8)
-        pygame.draw.rect(screen, (40, 25, 10), self.button_rect, 3, border_radius=8)
+        pygame.draw.rect(screen, theme.UI_BUTTON, self.button_rect, border_radius=8)
+        pygame.draw.rect(screen, theme.TEXT_PRIMARY, self.button_rect, 3, border_radius=8)
 
-        label = self.font_button.render("Start Game", True, (240, 230, 220))
+        button_font = theme.get_font("display", 36)
+        label = button_font.render("Start Game", True, theme.UI_BUTTON_TEXT)
         screen.blit(label, label.get_rect(center=self.button_rect.center))

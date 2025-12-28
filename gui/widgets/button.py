@@ -1,6 +1,5 @@
-# gui/widgets/button.py
-
 import pygame
+from gui.rendering import theme
 
 
 class Button:
@@ -8,24 +7,29 @@ class Button:
         self,
         rect,
         text,
-        font,
-        bg_color=(90, 60, 30),
-        text_color=(240, 230, 220),
-        border_color=(40, 25, 10),
-        hover_color=(120, 80, 40),
+        font_key="display",
+        font_size=32,
+        bg_color=None,
+        text_color=None,
+        border_color=None,
+        hover_color=None,
         border_radius=8,
         on_click=None,
     ):
         self.rect = pygame.Rect(rect)
         self.text = text
-        self.font = font
-        self.bg_color = bg_color
-        self.hover_color = hover_color
-        self.text_color = text_color
-        self.border_color = border_color
+
+        self.font_key = font_key
+        self.font_size = font_size
+        self.font = theme.get_font(font_key, font_size)
+
+        self.bg_color = bg_color or theme.UI_BUTTON
+        self.hover_color = hover_color or theme.UI_BUTTON_HOVER
+        self.text_color = text_color or theme.UI_BUTTON_TEXT
+        self.border_color = border_color or theme.TEXT_PRIMARY
+
         self.border_radius = border_radius
         self.on_click = on_click
-
         self.hovered = False
 
     def handle_event(self, event, mouse_pos):
@@ -33,16 +37,13 @@ class Button:
             self.hovered = self.rect.collidepoint(mouse_pos)
 
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1 and self.hovered:
-                if self.on_click:
-                    self.on_click()
+            if event.button == 1 and self.hovered and self.on_click:
+                self.on_click()
 
     def render(self, surface):
         color = self.hover_color if self.hovered else self.bg_color
 
-        pygame.draw.rect(
-            surface, color, self.rect, border_radius=self.border_radius
-        )
+        pygame.draw.rect(surface, color, self.rect, border_radius=self.border_radius)
         pygame.draw.rect(
             surface,
             self.border_color,

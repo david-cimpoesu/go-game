@@ -1,20 +1,23 @@
-# gui/widgets/label.py
+from gui.rendering import theme
 
 class Label:
-    def __init__(self, text, font, color, pos, center=False):
+    def __init__(self, text, size, color):
         self.text = text
-        self.font = font
+        self.size = size
         self.color = color
-        self.pos = pos
-        self.center = center
+        self.font_name = "display"
+        self._render()
 
-    def render(self, surface):
-        surf = self.font.render(self.text, True, self.color)
-        rect = surf.get_rect()
+    def _render(self):
+        font = theme.get_font(self.font_name, self.size)
+        self.surface = font.render(self.text, True, self.color)
+        self.rect = self.surface.get_rect()
 
-        if self.center:
-            rect.center = self.pos
-        else:
-            rect.topleft = self.pos
+    def set_text(self, text):
+        if text != self.text:
+            self.text = text
+            self._render()
 
-        surface.blit(surf, rect)
+    def draw(self, surface, center):
+        self.rect.center = center
+        surface.blit(self.surface, self.rect)

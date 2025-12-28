@@ -1,140 +1,143 @@
-# gui/rendering/board_renderer.py
-
-import pygame
 import os
-
+import pygame
 from gui.rendering import theme
+from engine.move import Player
 
 
 class BoardRenderer:
     def __init__(self, board, metrics):
         self.board = board
         self.metrics = metrics
-        self.last_move = None
-        self.hover_coord = None
-        self.hover_valid = False
 
-        # -------- load assets --------
-        assets_path = os.path.join(
-            os.path.dirname(__file__),
-            "..", "..", "assets"
-        )
+        # -------------------------------
+        # LOAD ASSETS (STRICT)
+        # -------------------------------
+        board_path = theme.asset_path("board.png")
+        black_path = theme.asset_path("black.png")
+        white_path = theme.asset_path("white.png")
 
-        self.board_img = pygame.image.load(
-            os.path.join(assets_path, "board.png")
-        ).convert_alpha()
+        if not os.path.exists(board_path):
+            raise FileNotFoundError(f"Missing asset: {board_path}")
+        if not os.path.exists(black_path):
+            raise FileNotFoundError(f"Missing asset: {black_path}")
+        if not os.path.exists(white_path):
+            raise FileNotFoundError(f"Missing asset: {white_path}")
 
-        self.black_img = pygame.image.load(
-            os.path.join(assets_path, "black.png")
-        ).convert_alpha()
+        self.board_img = pygame.image.load(board_path).convert_alpha()
+        self.black_img = pygame.image.load(black_path).convert_alpha()
+        self.white_img = pygame.image.load(white_path).convert_alpha()
 
-        self.white_img = pygame.image.load(
-            os.path.join(assets_path, "white.png")
-        ).convert_alpha()
-
-        # -------- scale assets --------
-        board_size_px = self.metrics.board_rect.width
+        # -------------------------------
+        # SCALE BOARD IMAGE TO RECT
+        # -------------------------------
         self.board_img = pygame.transform.smoothscale(
             self.board_img,
-            (board_size_px, board_size_px)
+            (metrics.board_rect.width, metrics.board_rect.height)
         )
 
-        stone_size = int(self.metrics.cell_size * 0.86)
+        # -------------------------------
+        # SCALE STONES BASED ON CELL SIZE
+        # -------------------------------
+        stone_size = int(metrics.cell * 0.92)
+
         self.black_img = pygame.transform.smoothscale(
-            self.black_img,
-            (stone_size, stone_size)
+            self.black_img, (stone_size, stone_size)
         )
         self.white_img = pygame.transform.smoothscale(
-            self.white_img,
-            (stone_size, stone_size)
+            self.white_img, (stone_size, stone_size)
         )
 
-        self.stone_radius = stone_size // 2
+        self._black_rect = self.black_img.get_rect()
+        self._white_rect = self.white_img.get_rect()
 
-    # ==================================================
+        # hover state ONLY
+        self.hover_coord = None
+        self.hover_legal = False
 
-    def set_last_move(self, coord):
-        self.last_move = coord
-
-    def set_hover(self, coord, is_valid):
+    # -------------------------------
+    # API CALLED BY GameScene
+    # -------------------------------
+    def set_hover(self, coord, legal):
         self.hover_coord = coord
-        self.hover_valid = is_valid
+        self.hover_legal = legal
 
-    # ==================================================
-
+    # -------------------------------
+    # MAIN RENDER
+    # -------------------------------
     def render(self, surface):
-        self._draw_board(surface)
+        # board background
+        surface.blit(self.board_img, self.metrics.board_rect.topleft)
+
         self._draw_grid(surface)
         self._draw_stones(surface)
-        self._draw_last_move(surface)
         self._draw_hover(surface)
 
-    # ==================================================
-
-    def _draw_board(self, surface):
-        surface.blit(self.board_img, self.metrics.board_rect)
-
+    # -------------------------------
+    # GRID
+    # -------------------------------
     def _draw_grid(self, surface):
-        n = self.metrics.grid_size
-        for i in range(n):
-            start = self.metrics.coord_to_pixel(i, 0)
-            end = self.metrics.coord_to_pixel(i, n - 1)
-            pygame.draw.line(surface, theme.GRID_COLOR, start, end, 2)
+        n = self.board.size
 
+        # grosime adaptivă, dar stabilă
+        thickness = max(2, int(self.metrics.cell * 0.06))
+
+        for i in range(n):
+            # vertical
             start = self.metrics.coord_to_pixel(0, i)
             end = self.metrics.coord_to_pixel(n - 1, i)
-            pygame.draw.line(surface, theme.GRID_COLOR, start, end, 2)
+            pygame.draw.aaline(surface, theme.GRID_COLOR, start, end)
+            pygame.draw.line(surface, theme.GRID_COLOR, start, end, thickness)
 
+            # horizontal
+            start = self.metrics.coord_to_pixel(i, 0)
+            end = self.metrics.coord_to_pixel(i, n - 1)
+            pygame.draw.aaline(surface, theme.GRID_COLOR, start, end)
+            pygame.draw.line(surface, theme.GRID_COLOR, start, end, thickness)
+
+    # -------------------------------
+    # STONES (PNG ONLY)
+    # -------------------------------
     def _draw_stones(self, surface):
-        n = self.metrics.grid_size
+        n = self.board.size
+
         for r in range(n):
             for c in range(n):
                 val = self.board.grid[r][c]
-                if val == ".":
+
+                if val == ".":  # empty
                     continue
 
-                img = self.black_img if val == "B" else self.white_img
-                pos = self.metrics.coord_to_pixel(r, c)
-                rect = img.get_rect(center=pos)
-                surface.blit(img, rect)
+                center = self.metrics.coord_to_pixel(r, c)
 
-    def _draw_last_move(self, surface):
-        if not self.last_move:
-            return
-        r, c = self.last_move
-        pos = self.metrics.coord_to_pixel(r, c)
-        pygame.draw.circle(
-            surface,
-            theme.LAST_MOVE_COLOR,
-            pos,
-            int(self.stone_radius * 0.35),
-            2
-        )
+                if val == Player.BLACK.value:  # "B"
+                    self._black_rect.center = center
+                    surface.blit(self.black_img, self._black_rect)
 
+                elif val == Player.WHITE.value:  # "W"
+                    self._white_rect.center = center
+                    surface.blit(self.white_img, self._white_rect)
+
+    # -------------------------------
+    # HOVER (PREVIEW ONLY)
+    # -------------------------------
     def _draw_hover(self, surface):
-        if not self.hover_coord:
+        if self.hover_coord is None:
             return
 
         r, c = self.hover_coord
-        pos = self.metrics.coord_to_pixel(r, c)
+        center = self.metrics.coord_to_pixel(r, c)
 
+        radius = int(self.metrics.cell * 0.45)
         color = (
             theme.HOVER_LEGAL_COLOR
-            if self.hover_valid
+            if self.hover_legal
             else theme.HOVER_ILLEGAL_COLOR
         )
 
-        radius = int(self.stone_radius * 0.9)
-        hover = pygame.Surface(
-            (radius * 2 + 8, radius * 2 + 8),
-            pygame.SRCALPHA
-        )
+        hover_surf = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+        pygame.draw.circle(hover_surf, color, (radius, radius), radius)
 
-        pygame.draw.circle(
-            hover,
-            color,
-            (hover.get_width() // 2, hover.get_height() // 2),
-            radius
+        surface.blit(
+            hover_surf,
+            (center[0] - radius, center[1] - radius)
         )
-
-        surface.blit(hover, hover.get_rect(center=pos))
