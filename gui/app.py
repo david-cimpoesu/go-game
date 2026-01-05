@@ -107,7 +107,7 @@ class App:
         self._world_viewport = pygame.Rect(dst_x, dst_y, dst_w, dst_h)
 
         # wood-like background pentru bare
-        self.screen.fill((160, 120, 80))
+        # self.screen.fill((160, 120, 80))
 
         scaled = pygame.transform.smoothscale(
             self.render_surface, (dst_w, dst_h)
