@@ -1,4 +1,5 @@
 # gui/scenes/config_scene.py
+
 from gui.scenes.base_scene import BaseScene
 from gui.scenes.game_scene import GameScene
 from gui.widgets.text_input import TextInput
@@ -6,15 +7,26 @@ from gui.widgets.radio_group import RadioGroup
 from gui.widgets.button import Button
 from gui.rendering import theme
 
+
 class ConfigScene(BaseScene):
     def __init__(self, app):
         super().__init__(app)
         self.bg_color = theme.UI_PANEL_DARK
 
+        self.mode = None  # None | "pvp" | "pve"
+
+        # widgets
+        self.btn_pvp = None
+        self.btn_pve = None
+
         self.player1_input = None
         self.player2_input = None
         self.board_selector = None
         self.start_button = None
+
+    # -----------------------------
+    # Lifecycle
+    # -----------------------------
 
     def on_enter(self):
         self._build_ui()
@@ -22,12 +34,57 @@ class ConfigScene(BaseScene):
     def on_resize(self, size):
         self._build_ui()
 
+    # -----------------------------
+    # UI builder
+    # -----------------------------
+
     def _build_ui(self):
         w, h = self.app.screen.get_size()
 
-        # layout: keep it centered, but not too low
+        # reset all
+        self.btn_pvp = None
+        self.btn_pve = None
+        self.player1_input = None
+        self.player2_input = None
+        self.board_selector = None
+        self.start_button = None
+
         title_y = max(120, int(h * 0.18))
-        inputs_y = title_y + 140
+
+        # -----------------------------
+        # MODE SELECTION
+        # -----------------------------
+        if self.mode is None:
+            btn_w = 320
+            btn_h = 70
+            gap = 60
+
+            y = title_y + 120
+
+            self.btn_pvp = Button(
+                rect=(w // 2 - btn_w - gap // 2, y, btn_w, btn_h),
+                text="Player vs Player",
+                font_key="display",
+                font_size=28,
+                on_click=lambda: self._select_mode("pvp")
+            )
+
+            self.btn_pve = Button(
+                rect=(w // 2 + gap // 2, y, btn_w, btn_h),
+                text="Player vs AI",
+                font_key="display",
+                font_size=28,
+                on_click=lambda: self._select_mode("pve")
+            )
+
+            self._title_y = title_y
+            return
+
+        # -----------------------------
+        # GAME SETUP
+        # -----------------------------
+
+        inputs_y = title_y + 120
 
         input_w = min(520, int(w * 0.60))
         input_h = 52
@@ -40,16 +97,27 @@ class ConfigScene(BaseScene):
             placeholder="Player 1 name"
         )
 
-        self.player2_input = TextInput(
-            rect=(input_x, inputs_y + 78, input_w, input_h),
-            font_key="display",
-            font_size=26,
-            placeholder="Player 2 name"
-        )
+        if self.mode == "pvp":
+            self.player2_input = TextInput(
+                rect=(input_x, inputs_y + 78, input_w, input_h),
+                font_key="display",
+                font_size=26,
+                placeholder="Player 2 name"
+            )
+        else:
+            # fake locked AI input
+            self.player2_input = TextInput(
+                rect=(input_x, inputs_y + 78, input_w, input_h),
+                font_key="display",
+                font_size=26,
+                placeholder="AI"
+            )
+            self.player2_input.text = "AI"
 
-        # radio group under inputs (horizontal)
+        # board size selector
         radio_y = inputs_y + 78 + 90
         radio_x = w // 2 - 140
+
         self.board_selector = RadioGroup(
             options=[9, 13, 19],
             pos=(radio_x, radio_y),
@@ -68,16 +136,31 @@ class ConfigScene(BaseScene):
             on_click=self._start_game
         )
 
-        # store for title rendering
         self._title_y = title_y
+
+    # -----------------------------
+    # Events
+    # -----------------------------
 
     def handle_event(self, event):
         mouse_pos = event.pos if hasattr(event, "pos") else None
 
+        if self.mode is None:
+            self.btn_pvp.handle_event(event, mouse_pos)
+            self.btn_pve.handle_event(event, mouse_pos)
+            return
+
         self.player1_input.handle_event(event, mouse_pos)
-        self.player2_input.handle_event(event, mouse_pos)
+
+        if self.mode == "pvp":
+            self.player2_input.handle_event(event, mouse_pos)
+
         self.board_selector.handle_event(event, mouse_pos)
         self.start_button.handle_event(event, mouse_pos)
+
+    # -----------------------------
+    # Render
+    # -----------------------------
 
     def render(self, surface):
         surface.fill(self.bg_color)
@@ -89,19 +172,41 @@ class ConfigScene(BaseScene):
         title = title_font.render("New Game", True, theme.TEXT_PRIMARY)
         screen.blit(title, title.get_rect(center=(w // 2, self._title_y)))
 
+        if self.mode is None:
+            self.btn_pvp.render(screen)
+            self.btn_pve.render(screen)
+            return
+
         self.player1_input.render(screen)
         self.player2_input.render(screen)
         self.board_selector.render(screen)
         self.start_button.render(screen)
 
+    # -----------------------------
+    # Logic
+    # -----------------------------
+
+    def _select_mode(self, mode):
+        self.mode = mode
+        self._build_ui()
+
     def _start_game(self):
         p1 = self.player1_input.text.strip() or "Player 1"
-        p2 = self.player2_input.text.strip() or "Player 2"
+
+        if self.mode == "pvp":
+            p2 = self.player2_input.text.strip() or "Player 2"
+            vs_ai = False
+        else:
+            p2 = "AI"
+            vs_ai = True
+
         board_size = self.board_selector.options[self.board_selector.selected]
 
         game_config = {
             "player1_name": p1,
             "player2_name": p2,
             "board_size": board_size,
+            "vs_ai": vs_ai,
         }
+
         self.app.scene_manager.set_scene(GameScene(self.app, game_config))

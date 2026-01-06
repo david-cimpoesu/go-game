@@ -59,3 +59,27 @@ class Board:
         for i, row in enumerate(self.grid):
             rows.append(f"{i} " + " ".join(row))
         return "\n".join([header] + rows)
+
+    def get_legal_moves(self, player: Player) -> list[tuple[int, int]]:
+        import copy
+
+        legal_moves = []
+        snapshot_grid = copy.deepcopy(self.grid)
+        snapshot_prev = copy.deepcopy(self.previous_grid)
+
+        for r in range(self.size):
+            for c in range(self.size):
+                if self.grid[r][c] != ".":
+                    continue
+
+                if self.play_move(r, c, player):
+                    legal_moves.append((r, c))
+
+                # restore state
+                self.grid = copy.deepcopy(snapshot_grid)
+                self.previous_grid = copy.deepcopy(snapshot_prev)
+
+        return legal_moves
+
+    def has_any_legal_move(self, player: Player) -> bool:
+        return len(self.get_legal_moves(player)) > 0

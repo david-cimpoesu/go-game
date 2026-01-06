@@ -11,6 +11,7 @@ from gui.widgets.button import Button
 
 from engine.board import Board
 from engine.move import Player
+from ai.random_ai import RandomAI
 
 
 class GameScene(BaseScene):
@@ -41,6 +42,10 @@ class GameScene(BaseScene):
         self.btn_pass = None
         self.btn_quit = None
 
+        self.vs_ai = False
+        self.ai_player = None
+        self.ai_timer = 0.0
+
     # --------------------------------------------------
     # Scene lifecycle
     # --------------------------------------------------
@@ -50,6 +55,12 @@ class GameScene(BaseScene):
 
         # engine board
         self.board = Board(size=n)
+        # AI setup
+        self.vs_ai = self.game_config.get("vs_ai", False)
+        if self.vs_ai:
+            # AI joacă cu WHITE
+            self.ai_player = RandomAI(Player.WHITE)
+
 
         # layout in WORLD coords (render_surface space)
         self._calculate_layout()
@@ -107,6 +118,9 @@ class GameScene(BaseScene):
             return
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.vs_ai and self.current_player == Player.WHITE:
+                return
+
             world_pos = self.app.screen_to_world(event.pos)
             if world_pos is None:
                 return
@@ -119,6 +133,7 @@ class GameScene(BaseScene):
             success = self.board.play_move(r, c, self.current_player)
             if success:
                 self.last_move = (r, c)
+                self.ai_timer = 0.0
 
                 # KILL hover immediately
                 self.board_renderer.set_hover(None, False)
@@ -134,6 +149,30 @@ class GameScene(BaseScene):
     def update(self, dt):
         if self.game_over or not self.metrics:
             return
+
+        # -----------------------------
+        # AI TURN
+        # -----------------------------
+        if self.vs_ai and self.current_player == Player.WHITE and not self.game_over:
+            self.ai_timer += dt
+            if self.ai_timer >= 1.0:
+                self.ai_timer = 0.0
+
+                move = self.ai_player.choose_move(self.board)
+                if move is None:
+                    # AI passes
+                    self._pass_turn()
+                else:
+                    r, c = move
+                    self.board.play_move(r, c, Player.WHITE)
+                    self.last_move = (r, c)
+                    self.current_player = Player.BLACK
+                    self.consecutive_passes = 0
+
+                # reset hover cache
+                self._hover_cache_coord = None
+
+            return  # IMPORTANT: nu mai rulăm hover logic când e rândul AI
 
         mouse_screen = pygame.mouse.get_pos()
         world_pos = self.app.screen_to_world(mouse_screen)
@@ -250,6 +289,10 @@ class GameScene(BaseScene):
         if self.game_over:
             return
 
+        # dacă e vs AI și e rândul AI-ului, ignorăm click-ul omului
+        if self.vs_ai and self.current_player == Player.WHITE:
+            return
+
         self.consecutive_passes += 1
         if self.consecutive_passes >= 2:
             self.game_over = True
@@ -257,6 +300,9 @@ class GameScene(BaseScene):
 
         self.current_player = self.current_player.opponent()
         self._hover_cache_coord = None
+
+        # reset timer AI ca să nu sară instant
+        self.ai_timer = 0.0
 
     def _quit_to_menu(self):
         from gui.scenes.start_menu_scene import StartMenuScene
