@@ -146,8 +146,10 @@ class ConfigScene(BaseScene):
         mouse_pos = event.pos if hasattr(event, "pos") else None
 
         if self.mode is None:
-            self.btn_pvp.handle_event(event, mouse_pos)
-            self.btn_pve.handle_event(event, mouse_pos)
+            if self.btn_pvp:
+                self.btn_pvp.handle_event(event, mouse_pos)
+            if self.btn_pve:
+                self.btn_pve.handle_event(event, mouse_pos)
             return
 
         self.player1_input.handle_event(event, mouse_pos)

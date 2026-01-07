@@ -12,6 +12,8 @@ from gui.widgets.button import Button
 from engine.board import Board
 from engine.move import Player
 from ai.random_ai import RandomAI
+from engine.move import Move
+from gui.widgets.game_over_modal import GameOverModal
 
 
 class GameScene(BaseScene):
@@ -37,6 +39,9 @@ class GameScene(BaseScene):
 
         self.consecutive_passes = 0
         self.game_over = False
+        self.move_history = []
+        self.final_score = None
+        self.game_over_modal = None
 
         # UI (screen-space)
         self.btn_pass = None
@@ -45,6 +50,8 @@ class GameScene(BaseScene):
         self.vs_ai = False
         self.ai_player = None
         self.ai_timer = 0.0
+
+        self.statistics_modal = None
 
     # --------------------------------------------------
     # Scene lifecycle
@@ -102,6 +109,15 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def handle_event(self, event):
+
+        if self.statistics_modal:
+            self.statistics_modal.handle_event(event, pygame.mouse.get_pos())
+            return
+
+        if self.game_over_modal:
+            self.game_over_modal.handle_event(event)
+            return
+
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 self._quit_to_menu()
@@ -134,6 +150,7 @@ class GameScene(BaseScene):
             if success:
                 self.last_move = (r, c)
                 self.ai_timer = 0.0
+                self.move_history.append(Move(r, c, self.current_player))
 
                 # KILL hover immediately
                 self.board_renderer.set_hover(None, False)
@@ -168,6 +185,7 @@ class GameScene(BaseScene):
                     self.last_move = (r, c)
                     self.current_player = Player.BLACK
                     self.consecutive_passes = 0
+                    self.move_history.append(Move(r, c, Player.WHITE))
 
                 # reset hover cache
                 self._hover_cache_coord = None
@@ -224,15 +242,15 @@ class GameScene(BaseScene):
             font_name.render(f"{p1} (Black)", True, theme.TEXT_PRIMARY),
             (20, 80)
         )
+
+        cap_black = self.board.captured_white
         screen.blit(
-            font_score.render("Score: —", True, theme.TEXT_MUTED),
+            font_score.render(f"Captured: {cap_black} × ⚪", True, theme.TEXT_MUTED),
             (20, 110)
         )
 
         # RIGHT - White
-        w, _ = screen.get_size()
-
-        h = screen.get_height()
+        w, h = screen.get_size()
 
         name_white = font_name.render(f"{p2} (White)", True, theme.TEXT_PRIMARY)
         screen.blit(
@@ -240,11 +258,13 @@ class GameScene(BaseScene):
             (w - name_white.get_width() - 20, h - 140)
         )
 
-        score_white = font_score.render("Score: —", True, theme.TEXT_MUTED)
+        cap_white = self.board.captured_black
+        score_white = font_score.render(f"Captured: {cap_white} × ⚫", True, theme.TEXT_MUTED)
         screen.blit(
             score_white,
             (w - score_white.get_width() - 20, h - 110)
         )
+
         # --------------------
         # TURN TEXT — ABOVE BOARD
         # --------------------
@@ -264,22 +284,30 @@ class GameScene(BaseScene):
         # --------------------
         # GAME OVER — BELOW BOARD
         # --------------------
+        if self.game_over_modal:
+            self.game_over_modal.render(screen)
 
-        if self.game_over:
-            board_bottom_screen = self.app.world_to_screen(
-                (self.board_rect.centerx, self.board_rect.bottom)
-            )
+        if self.statistics_modal:
+            self.statistics_modal.render(screen)
 
-            over = font_main.render(
-                "Game ended (2 consecutive passes).",
-                True,
-                (200, 30, 30)
-            )
+    def _open_game_over_modal(self):
+        self.game_over_modal = GameOverModal(
+            self.app.screen.get_size(),
+            self.final_score,
+            on_back_to_menu=self._quit_to_menu,
+            on_show_stats=self._show_statistics
+        )
 
-            over_rect = over.get_rect(
-                midtop=(board_bottom_screen[0], board_bottom_screen[1] + 10)
-            )
-            screen.blit(over, over_rect)
+    def _show_statistics(self):
+        from gui.widgets.statistics_modal import StatisticsModal
+
+        self.statistics_modal = StatisticsModal(
+            self.app.screen.get_size(),
+            self.move_history,
+            self.final_score,
+            self.board,
+            on_close=lambda: setattr(self, "statistics_modal", None)
+        )
 
     # --------------------------------------------------
     # Game logic helpers
@@ -296,7 +324,11 @@ class GameScene(BaseScene):
         self.consecutive_passes += 1
         if self.consecutive_passes >= 2:
             self.game_over = True
+            self.final_score = self.board.compute_score()
+            self._open_game_over_modal()
             return
+
+        self.move_history.append(("PASS", self.current_player))
 
         self.current_player = self.current_player.opponent()
         self._hover_cache_coord = None
