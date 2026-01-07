@@ -4,6 +4,9 @@ import pygame
 
 from gui.scene_manager import SceneManager
 from gui.scenes.start_menu_scene import StartMenuScene
+from pathlib import Path
+from persistence.save_manager import SaveManager
+
 
 
 class App:
@@ -38,6 +41,10 @@ class App:
 
         # FORCE single initial layout pass (correct place)
         self._handle_resize(self.screen.get_size())
+
+        # Persistence (save/load)
+        self.save_manager = SaveManager(Path("saves"))
+        self.save_manager.ensure_dirs()
 
     # ---------- mapping helpers ----------
     def screen_to_world(self, pos):

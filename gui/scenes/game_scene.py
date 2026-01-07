@@ -43,13 +43,20 @@ class GameScene(BaseScene):
         self.final_score = None
         self.game_over_modal = None
 
+        self.undo_stack = []
+        self.redo_stack = []
+        self.btn_undo = None
+        self.btn_redo = None
+
         # UI (screen-space)
         self.btn_pass = None
         self.btn_quit = None
+        self.confirm_modal = None
 
         self.vs_ai = False
         self.ai_player = None
         self.ai_timer = 0.0
+        self._suppress_ai_move = False
 
         self.statistics_modal = None
 
@@ -62,12 +69,31 @@ class GameScene(BaseScene):
 
         # engine board
         self.board = Board(size=n)
+
+        # RESET state complet
+        self.current_player = Player.BLACK
+        self.last_move = None
+        self._hover_cache_coord = None
+        self._hover_cache_valid = False
+        self.ai_timer = 0.0
+
+        self.undo_stack.clear()
+        self.redo_stack.clear()
+        self.confirm_modal = None
+        self.statistics_modal = None
+        self.game_over_modal = None
+
+        self.consecutive_passes = 0
+        self.game_over = False
+        self.final_score = None
+        self.move_history = []
+
         # AI setup
         self.vs_ai = self.game_config.get("vs_ai", False)
         if self.vs_ai:
-            # AI joacă cu WHITE
             self.ai_player = RandomAI(Player.WHITE)
-
+        else:
+            self.ai_player = None
 
         # layout in WORLD coords (render_surface space)
         self._calculate_layout()
@@ -93,7 +119,7 @@ class GameScene(BaseScene):
             text="Quit",
             font_key="display",
             font_size=22,
-            on_click=self._quit_to_menu
+            on_click=self._request_quit
         )
 
         self.btn_pass = Button(
@@ -104,11 +130,30 @@ class GameScene(BaseScene):
             on_click=self._pass_turn
         )
 
+        self.btn_undo = Button(
+            rect=(180, 20, 140, 44),
+            text="Undo",
+            font_key="display",
+            font_size=22,
+            on_click=self._undo
+        )
+
+        self.btn_redo = Button(
+            rect=(340, 20, 140, 44),
+            text="Redo",
+            font_key="display",
+            font_size=22,
+            on_click=self._redo
+        )
+
     # --------------------------------------------------
     # Events
     # --------------------------------------------------
 
     def handle_event(self, event):
+        if self.confirm_modal:
+            self.confirm_modal.handle_event(event)
+            return
 
         if self.statistics_modal:
             self.statistics_modal.handle_event(event, pygame.mouse.get_pos())
@@ -120,15 +165,25 @@ class GameScene(BaseScene):
 
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
-                self._quit_to_menu()
+                self._request_quit()
             elif event.key == pygame.K_p:
                 self._pass_turn()
+
+            mods = pygame.key.get_mods()
+            if event.key == pygame.K_z and (mods & pygame.KMOD_CTRL):
+                self._undo()
+                return
+            if event.key == pygame.K_y and (mods & pygame.KMOD_CTRL):
+                self._redo()
+                return
 
         # UI events (screen-space)
         if hasattr(event, "pos"):
             mouse_pos = event.pos
             self.btn_quit.handle_event(event, mouse_pos)
             self.btn_pass.handle_event(event, mouse_pos)
+            self.btn_undo.handle_event(event, mouse_pos)
+            self.btn_redo.handle_event(event, mouse_pos)
 
         if self.game_over:
             return
@@ -146,18 +201,23 @@ class GameScene(BaseScene):
                 return
 
             r, c = coord
+            self._push_undo_point()
+
             success = self.board.play_move(r, c, self.current_player)
-            if success:
-                self.last_move = (r, c)
-                self.ai_timer = 0.0
-                self.move_history.append(Move(r, c, self.current_player))
+            if not success:
+                self.undo_stack.pop()
+                return
 
-                # KILL hover immediately
-                self.board_renderer.set_hover(None, False)
-                self._hover_cache_coord = None
+            # success:
+            self.last_move = (r, c)
+            self.ai_timer = 0.0
+            self.move_history.append(Move(r, c, self.current_player))
 
-                self.current_player = self.current_player.opponent()
-                self.consecutive_passes = 0
+            self.board_renderer.set_hover(None, False)
+            self._hover_cache_coord = None
+
+            self.current_player = self.current_player.opponent()
+            self.consecutive_passes = 0
 
     # --------------------------------------------------
     # Update
@@ -171,26 +231,35 @@ class GameScene(BaseScene):
         # AI TURN
         # -----------------------------
         if self.vs_ai and self.current_player == Player.WHITE and not self.game_over:
+            if self._suppress_ai_move:
+                self._suppress_ai_move = False
+                return
+
             self.ai_timer += dt
             if self.ai_timer >= 1.0:
                 self.ai_timer = 0.0
 
                 move = self.ai_player.choose_move(self.board)
+
                 if move is None:
-                    # AI passes
-                    self._pass_turn()
+                    self._pass_turn()  # _pass_turn() se ocupă de undo snapshot
                 else:
                     r, c = move
-                    self.board.play_move(r, c, Player.WHITE)
+
+                    self._push_undo_point()
+                    success = self.board.play_move(r, c, Player.WHITE)
+                    if not success:
+                        self.undo_stack.pop()
+                        return
+
                     self.last_move = (r, c)
                     self.current_player = Player.BLACK
                     self.consecutive_passes = 0
                     self.move_history.append(Move(r, c, Player.WHITE))
 
-                # reset hover cache
                 self._hover_cache_coord = None
 
-            return  # IMPORTANT: nu mai rulăm hover logic când e rândul AI
+            return
 
         mouse_screen = pygame.mouse.get_pos()
         world_pos = self.app.screen_to_world(mouse_screen)
@@ -222,6 +291,12 @@ class GameScene(BaseScene):
             self.board_renderer.render(surface)
 
     def render_ui(self, screen):
+        if self.confirm_modal:
+            self.confirm_modal.render(screen)
+
+        self.btn_undo.render(screen)
+        self.btn_redo.render(screen)
+
         self.btn_quit.render(screen)
         self.btn_pass.render(screen)
 
@@ -295,7 +370,9 @@ class GameScene(BaseScene):
             self.app.screen.get_size(),
             self.final_score,
             on_back_to_menu=self._quit_to_menu,
-            on_show_stats=self._show_statistics
+            on_show_stats=self._show_statistics,
+            on_save=lambda: self._save_session(is_finished=True)
+
         )
 
     def _show_statistics(self):
@@ -309,6 +386,43 @@ class GameScene(BaseScene):
             on_close=lambda: setattr(self, "statistics_modal", None)
         )
 
+    def _request_quit(self):
+        from gui.widgets.confirm_modal import ConfirmModal
+
+        def do_save_and_quit():
+            self._save_session(is_finished=self.game_over)
+            self.confirm_modal = None
+            self._quit_to_menu()
+
+        def do_quit_no_save():
+            self.confirm_modal = None
+            self._quit_to_menu()
+
+        self.confirm_modal = ConfirmModal(
+            self.app.screen.get_size(),
+            title="Quit Game",
+            message="Save progress before quitting?",
+            yes_text="Save",
+            no_text="Don't Save",
+            on_yes=do_save_and_quit,
+            on_no=do_quit_no_save
+        )
+
+    def _save_session(self, is_finished: bool):
+        # preview minimal (poți îmbogăți ulterior)
+        preview = {
+            "board_size": self.board.size,
+            "moves": len(self.move_history),
+            "black_score": (self.final_score or {}).get("total", {}).get("black", 0),
+            "white_score": (self.final_score or {}).get("total", {}).get("white", 0),
+        }
+
+        self.app.save_manager.save_new(
+            state=self.get_state_dict(),
+            preview=preview,
+            is_finished=is_finished
+        )
+
     # --------------------------------------------------
     # Game logic helpers
     # --------------------------------------------------
@@ -320,6 +434,8 @@ class GameScene(BaseScene):
         # dacă e vs AI și e rândul AI-ului, ignorăm click-ul omului
         if self.vs_ai and self.current_player == Player.WHITE:
             return
+
+        self._push_undo_point()
 
         self.consecutive_passes += 1
         if self.consecutive_passes >= 2:
@@ -339,6 +455,94 @@ class GameScene(BaseScene):
     def _quit_to_menu(self):
         from gui.scenes.start_menu_scene import StartMenuScene
         self.app.scene_manager.set_scene(StartMenuScene(self.app))
+
+    def get_state_dict(self):
+        return {
+            "board": self.board.to_dict(),
+            "move_history": [self._serialize_history_item(m) for m in self.move_history],
+            "current_player": self.current_player.name,
+            "consecutive_passes": self.consecutive_passes,
+            "game_over": self.game_over,
+            "final_score": self.final_score,
+            "vs_ai": self.vs_ai,
+        }
+
+    def load_state_dict(self, d):
+        self.board = Board.from_dict(d["board"])
+        self.move_history = [self._deserialize_history_item(x) for x in d.get("move_history", [])]
+        self.current_player = Player[d["current_player"]]
+        self.consecutive_passes = d.get("consecutive_passes", 0)
+        self.game_over = d.get("game_over", False)
+        self.final_score = d.get("final_score", None)
+        self.vs_ai = d.get("vs_ai", False)
+
+        if self.vs_ai:
+            self.ai_player = RandomAI(Player.WHITE)
+        else:
+            self.ai_player = None
+
+        # IMPORTANT: reconstruim renderer-ul pe noul board
+        if self.metrics:
+            self.board_renderer = BoardRenderer(self.board, self.metrics)
+
+        # dacă jocul încărcat e terminat, redeschidem modalul
+        if self.game_over and self.final_score and not self.game_over_modal:
+            self._open_game_over_modal()
+
+    def _serialize_history_item(self, item):
+        # PASS: ("PASS", Player.BLACK)
+        if isinstance(item, tuple) and item[0] == "PASS":
+            _, player = item
+            return {"type": "pass", "player": player.name}
+
+        # Move
+        return {"type": "move", "data": item.to_dict()}
+
+    def _deserialize_history_item(self, d):
+        t = d.get("type")
+        if t == "pass":
+            return ("PASS", Player[d["player"]])
+
+        # move
+        return Move.from_dict(d["data"])
+
+    def _snapshot(self):
+        return self.get_state_dict()
+
+    def _restore(self, state):
+        self.statistics_modal = None
+        self.game_over_modal = None
+        self.ai_timer = 0.0
+        self.load_state_dict(state)
+
+    def _undo(self):
+        if not self.undo_stack:
+            return
+
+        self.redo_stack.append(self._snapshot())
+        state = self.undo_stack.pop()
+        self._restore(state)
+
+        if self.vs_ai:
+            self._suppress_ai_move = True
+
+    def _redo(self):
+        if not self.redo_stack:
+            return
+
+        self.undo_stack.append(self._snapshot())
+        state = self.redo_stack.pop()
+        self._restore(state)
+
+        # PvE: redo simetric (2 plies)
+        if self.vs_ai and self.current_player == Player.WHITE and self.redo_stack:
+            self.undo_stack.append(self._snapshot())
+            state = self.redo_stack.pop()
+            self._restore(state)
+
+    def _push_undo_point(self):
+        self.undo_stack.append(self._snapshot())
+        self.redo_stack.clear()
 
     # --------------------------------------------------
     # Layout

@@ -228,3 +228,24 @@ class Board:
                 "white": white_score
             }
         }
+
+    def to_dict(self):
+        return {
+            "size": self.size,
+            "grid": [row[:] for row in self.grid],  # ".", "B", "W"
+            "previous_grid": [row[:] for row in self.previous_grid] if self.previous_grid else None,
+            "captured_black": self.captured_black,
+            "captured_white": self.captured_white,
+        }
+
+    @staticmethod
+    def from_dict(d):
+        b = Board(d["size"])
+        b.grid = [row[:] for row in d["grid"]]
+
+        prev = d.get("previous_grid")
+        b.previous_grid = [row[:] for row in prev] if prev else None
+
+        b.captured_black = d.get("captured_black", 0)
+        b.captured_white = d.get("captured_white", 0)
+        return b

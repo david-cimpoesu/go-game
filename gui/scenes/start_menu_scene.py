@@ -2,49 +2,84 @@
 
 import pygame
 from gui.scenes.base_scene import BaseScene
-from gui.scenes.config_scene import ConfigScene
+from gui.widgets.button import Button
 from gui.rendering import theme
+
+from gui.scenes.game_scene import GameScene
+from gui.scenes.resume_game_scene import ResumeGameScene
 
 
 class StartMenuScene(BaseScene):
     def __init__(self, app):
         super().__init__(app)
 
-        self.bg_color = (180, 140, 90)
-        self.title_color = (30, 20, 10)
+        self.btn_start = None
+        self.btn_resume = None
+        self.btn_quit = None
 
-        self.button_rect = None
+    def on_enter(self):
+        self._build_ui()
 
-    def handle_event(self, event):
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.button_rect and self.button_rect.collidepoint(event.pos):
-                self.app.scene_manager.set_scene(
-                    ConfigScene(self.app)
-                )
+    def _build_ui(self):
+        sw, sh = self.app.screen.get_size()
 
-    def render(self, surface):
-        surface.fill(self.bg_color)
+        cx = sw // 2 - 150
 
-    def render_ui(self, screen):
-        w, h = screen.get_size()
-
-        title_font = theme.get_font("display", 96)
-        title = title_font.render("GO", True, self.title_color)
-        title_rect = title.get_rect(center=(w // 2, h // 3))
-        screen.blit(title, title_rect)
-
-        button_width = 260
-        button_height = 70
-        self.button_rect = pygame.Rect(
-            (w - button_width) // 2,
-            h // 2,
-            button_width,
-            button_height
+        self.btn_start = Button(
+            rect=(cx, sh // 2 - 80, 300, 50),
+            text="Start New Game",
+            font_key="display",
+            font_size=28,
+            on_click=self._start_new_game
         )
 
-        pygame.draw.rect(screen, theme.UI_BUTTON, self.button_rect, border_radius=8)
-        pygame.draw.rect(screen, theme.TEXT_PRIMARY, self.button_rect, 3, border_radius=8)
+        self.btn_resume = Button(
+            rect=(cx, sh // 2 - 10, 300, 50),
+            text="Resume Game",
+            font_key="display",
+            font_size=28,
+            on_click=self._resume_game
+        )
 
-        button_font = theme.get_font("display", 36)
-        label = button_font.render("Start Game", True, theme.UI_BUTTON_TEXT)
-        screen.blit(label, label.get_rect(center=self.button_rect.center))
+        self.btn_quit = Button(
+            rect=(cx, sh // 2 + 60, 300, 50),
+            text="Quit",
+            font_key="display",
+            font_size=28,
+            on_click=self._quit
+        )
+
+    def handle_event(self, event):
+        if hasattr(event, "pos"):
+            pos = event.pos
+            self.btn_start.handle_event(event, pos)
+            self.btn_resume.handle_event(event, pos)
+            self.btn_quit.handle_event(event, pos)
+
+    def render(self, surface):
+        surface.fill((30, 25, 20))
+
+    def render_ui(self, screen):
+        font = theme.get_font("display", 48)
+        title = font.render("GO GAME", True, (240, 230, 210))
+        screen.blit(title, title.get_rect(center=(screen.get_width() // 2, 120)))
+
+        self.btn_start.render(screen)
+        self.btn_resume.render(screen)
+        self.btn_quit.render(screen)
+
+    def on_resize(self, size):
+        self._build_ui()
+
+    # --------------------
+
+    def _start_new_game(self):
+        from gui.scenes.config_scene import ConfigScene
+        self.app.scene_manager.set_scene(ConfigScene(self.app))
+
+    def _resume_game(self):
+        self.app.scene_manager.set_scene(ResumeGameScene(self.app))
+
+    def _quit(self):
+        pygame.quit()
+        raise SystemExit

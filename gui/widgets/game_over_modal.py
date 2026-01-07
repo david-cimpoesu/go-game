@@ -5,7 +5,7 @@ from gui.rendering import theme
 
 
 class GameOverModal:
-    def __init__(self, screen_size, final_score, on_back_to_menu, on_show_stats):
+    def __init__(self, screen_size, final_score, on_back_to_menu, on_show_stats, on_save):
         w, h = screen_size
 
         modal_w = 500
@@ -21,6 +21,7 @@ class GameOverModal:
         self.final_score = final_score
         self.on_back_to_menu = on_back_to_menu
         self.on_show_stats = on_show_stats
+        self.on_save = on_save
 
         # Buttons
         btn_stats = Button(
@@ -31,8 +32,16 @@ class GameOverModal:
             on_click=self.on_show_stats
         )
 
-        btn_menu = Button(
+        btn_save = Button(
             rect=(w // 2 - 200, h // 2 + 90, 400, 44),
+            text="Save Game",
+            font_key="display",
+            font_size=22,
+            on_click=self.on_save
+        )
+
+        btn_menu = Button(
+            rect=(w // 2 - 200, h // 2 + 150, 400, 44),
             text="Back to Menu",
             font_key="display",
             font_size=22,
@@ -40,6 +49,7 @@ class GameOverModal:
         )
 
         self.modal.add(btn_stats)
+        self.modal.add(btn_save)
         self.modal.add(btn_menu)
 
     def handle_event(self, event):
