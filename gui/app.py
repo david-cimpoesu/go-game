@@ -10,7 +10,7 @@ from persistence.save_manager import SaveManager
 
 
 class App:
-    def __init__(self, width=1800, height=1000, fps=60, supersample=2):
+    def __init__(self, width=1920, height=1010, fps=60, supersample=2):
         pygame.init()
         pygame.font.init()
         pygame.display.set_caption("Go")

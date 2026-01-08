@@ -16,7 +16,8 @@ def asset_path(*parts: str) -> str:
 # Font registry + cache
 # ==================================================
 _FONT_FILES = {
-    "display": "Haruka-Display.otf",
+    "display": "Average Sans Regular 400.ttf",
+    "pretty": "Haruka-Display.otf",
     # future:
     # "ui": "SomeUIFont.ttf",
     # "mono": "JetBrainsMono.ttf",
@@ -39,22 +40,37 @@ def get_font(key: str, size: int) -> pygame.font.Font:
     _font_cache[cache_key] = font
     return font
 
+def draw_background_cover(screen, image):
+    sw, sh = screen.get_size()
+    iw, ih = image.get_size()
+
+    scale = max(sw / iw, sh / ih)
+    new_size = (int(iw * scale), int(ih * scale))
+
+    scaled = pygame.transform.smoothscale(image, new_size)
+
+    x = (sw - new_size[0]) // 2
+    y = (sh - new_size[1]) // 2
+
+    screen.blit(scaled, (x, y))
+
 # ==================================================
 # Colors
 # ==================================================
-TEXT_PRIMARY = (30, 20, 10)
-TEXT_MUTED   = (90, 70, 50)
-TEXT_ACCENT  = (230, 200, 60)
+TEXT_PRIMARY = (40, 35, 30)
+TEXT_MUTED   = (100, 90, 80)
+TEXT_ACCENT  = (210, 190, 120)
+TEXT_LIGHT = (190, 175, 150)
 
-UI_PANEL      = (190, 150, 100)
-UI_PANEL_DARK = (160, 120, 80)
+UI_PANEL      = (185, 170, 150)
+UI_PANEL_DARK = (150, 135, 120)
 
-UI_BUTTON       = (90, 60, 30)
-UI_BUTTON_HOVER = (120, 80, 40)
-UI_BUTTON_TEXT  = (240, 230, 220)
-UI_BORDER       = (40, 25, 10)
+UI_BUTTON       = (110, 95, 80)
+UI_BUTTON_HOVER = (130, 115, 95)
+UI_BUTTON_TEXT  = (245, 240, 235)
+UI_BORDER       = (70, 60, 50)
 
-GRID_COLOR = (50, 40, 30)   # mai închis, contrast mai bun
+GRID_COLOR = (80, 75, 70)
 
-HOVER_LEGAL_COLOR   = (90, 70, 50, 120)       # brown translucent
-HOVER_ILLEGAL_COLOR = (110, 110, 110, 120)    # grey translucent
+HOVER_LEGAL_COLOR   = (120, 110, 100, 120)
+HOVER_ILLEGAL_COLOR = (130, 130, 130, 120)

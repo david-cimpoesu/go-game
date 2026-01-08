@@ -1,5 +1,7 @@
 # gui/scenes/config_scene.py
 
+import pygame
+
 from gui.scenes.base_scene import BaseScene
 from gui.scenes.game_scene import GameScene
 from gui.widgets.text_input import TextInput
@@ -7,11 +9,9 @@ from gui.widgets.radio_group import RadioGroup
 from gui.widgets.button import Button
 from gui.rendering import theme
 
-
 class ConfigScene(BaseScene):
     def __init__(self, app):
         super().__init__(app)
-        self.bg_color = theme.UI_PANEL_DARK
 
         self.mode = None  # None | "pvp" | "pve"
 
@@ -24,11 +24,16 @@ class ConfigScene(BaseScene):
         self.board_selector = None
         self.start_button = None
 
+        self._bg_image = pygame.image.load(
+            theme.asset_path("backgrounds", "config_background.png")
+        ).convert()
+
     # -----------------------------
     # Lifecycle
     # -----------------------------
 
     def on_enter(self):
+
         self._build_ui()
 
     def on_resize(self, size):
@@ -165,14 +170,15 @@ class ConfigScene(BaseScene):
     # -----------------------------
 
     def render(self, surface):
-        surface.fill(self.bg_color)
+        super().render(surface)
 
     def render_ui(self, screen):
+        theme.draw_background_cover(screen, self._bg_image)
         w, _ = screen.get_size()
 
-        title_font = theme.get_font("display", 72)
+        title_font = theme.get_font("pretty", 72)
         title = title_font.render("New Game", True, theme.TEXT_PRIMARY)
-        screen.blit(title, title.get_rect(center=(w // 2, self._title_y)))
+        screen.blit(title, title.get_rect(center=(w // 2, self._title_y + 60)))
 
         if self.mode is None:
             self.btn_pvp.render(screen)

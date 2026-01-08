@@ -14,14 +14,13 @@ from engine.move import Player
 from ai.random_ai import RandomAI
 from engine.move import Move
 from gui.widgets.game_over_modal import GameOverModal
+from gui.rendering import theme
 
 
 class GameScene(BaseScene):
     def __init__(self, app, game_config):
         super().__init__(app)
         self.game_config = game_config
-
-        self.bg_color = (185, 150, 105)
 
         self.board_rect = None
         self.metrics = None
@@ -59,6 +58,10 @@ class GameScene(BaseScene):
         self._suppress_ai_move = False
 
         self.statistics_modal = None
+
+        self._bg_image = pygame.image.load(
+            theme.asset_path("backgrounds", "game_background.png")
+        ).convert()
 
     # --------------------------------------------------
     # Scene lifecycle
@@ -114,24 +117,41 @@ class GameScene(BaseScene):
     def _build_ui(self):
         sw, sh = self.app.screen.get_size()
 
-        self.btn_quit = Button(
-            rect=(20, 20, 140, 44),
-            text="Quit",
-            font_key="display",
-            font_size=22,
-            on_click=self._request_quit
-        )
+        margin = 20
+        btn_w = 120
+        btn_h = 44
+        gap = 10
 
+        # Grid 2x2 în dreapta-sus:
+        # [ Pass ] [ Quit ]
+        # [ Undo ] [ Redo ]
+
+        total_w = btn_w * 2 + gap
+        start_x = sw - total_w - margin
+        start_y = margin
+
+        # Row 1
         self.btn_pass = Button(
-            rect=(sw - 160, 20, 140, 44),
+            rect=(start_x, start_y, btn_w, btn_h),
             text="Pass",
             font_key="display",
             font_size=22,
             on_click=self._pass_turn
         )
 
+        self.btn_quit = Button(
+            rect=(start_x + btn_w + gap, start_y, btn_w, btn_h),
+            text="Quit",
+            font_key="display",
+            font_size=22,
+            on_click=self._request_quit
+        )
+
+        # Row 2
+        y2 = start_y + btn_h + gap
+
         self.btn_undo = Button(
-            rect=(180, 20, 140, 44),
+            rect=(start_x, y2, btn_w, btn_h),
             text="Undo",
             font_key="display",
             font_size=22,
@@ -139,7 +159,7 @@ class GameScene(BaseScene):
         )
 
         self.btn_redo = Button(
-            rect=(340, 20, 140, 44),
+            rect=(start_x + btn_w + gap, y2, btn_w, btn_h),
             text="Redo",
             font_key="display",
             font_size=22,
@@ -286,7 +306,7 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def render(self, surface):
-        surface.fill(self.bg_color)
+        theme.draw_background_cover(surface,self._bg_image)
         if self.board_renderer:
             self.board_renderer.render(surface)
 
@@ -302,7 +322,7 @@ class GameScene(BaseScene):
 
         # fonts (UI only, no scaling)
         font_main = theme.get_font("display", 28)
-        font_name = theme.get_font("display", 22)
+        font_name = theme.get_font("pretty", 35)
         font_score = theme.get_font("display", 18)
 
         p1 = self.game_config.get("player1_name", "Player 1")
@@ -314,30 +334,30 @@ class GameScene(BaseScene):
 
         # LEFT - Black
         screen.blit(
-            font_name.render(f"{p1} (Black)", True, theme.TEXT_PRIMARY),
-            (20, 80)
+            font_name.render(f"{p1} (Black)", True, theme.TEXT_LIGHT),
+            (40, 40)
         )
 
         cap_black = self.board.captured_white
         screen.blit(
-            font_score.render(f"Captured: {cap_black} × ⚪", True, theme.TEXT_MUTED),
-            (20, 110)
+            font_name.render(f"Captured - {cap_black}", True, theme.TEXT_LIGHT),
+            (40, 90)
         )
 
         # RIGHT - White
         w, h = screen.get_size()
 
-        name_white = font_name.render(f"{p2} (White)", True, theme.TEXT_PRIMARY)
+        name_white = font_name.render(f"{p2} (White)", True, theme.TEXT_LIGHT)
         screen.blit(
             name_white,
-            (w - name_white.get_width() - 20, h - 140)
+            (w - name_white.get_width() - 20, h - 130)
         )
 
         cap_white = self.board.captured_black
-        score_white = font_score.render(f"Captured: {cap_white} × ⚫", True, theme.TEXT_MUTED)
+        score_white = font_name.render(f"Captured - {cap_white} ", True, theme.TEXT_LIGHT)
         screen.blit(
             score_white,
-            (w - score_white.get_width() - 20, h - 110)
+            (w - score_white.get_width() - 20, h - 90)
         )
 
         # --------------------

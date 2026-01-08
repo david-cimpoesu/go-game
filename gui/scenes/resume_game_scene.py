@@ -19,6 +19,10 @@ class ResumeGameScene(BaseScene):
 
         self.saves = []  # listă de SaveSlot
 
+        self._bg_image = pygame.image.load(
+            theme.asset_path("backgrounds", "resume_background.png")
+        ).convert()
+
     def on_enter(self):
         self.saves = self.app.save_manager.list_slots()
         self._build_ui()
@@ -77,12 +81,13 @@ class ResumeGameScene(BaseScene):
                 c.handle_event(event, pos)
 
     def render(self, surface):
-        surface.fill((25, 22, 18))
+        super().render(surface)
 
 
     def render_ui(self, screen):
-        font = theme.get_font("display", 42)
-        title = font.render("Resume Game", True, (240, 230, 210))
+        theme.draw_background_cover(screen, self._bg_image)
+        font = theme.get_font("pretty", 42)
+        title = font.render("Resume Game", True,  theme.TEXT_PRIMARY)
         screen.blit(title, title.get_rect(center=(screen.get_width() // 2, 60)))
 
         self.back_btn.render(screen)

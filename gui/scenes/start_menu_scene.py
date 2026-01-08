@@ -16,6 +16,9 @@ class StartMenuScene(BaseScene):
         self.btn_start = None
         self.btn_resume = None
         self.btn_quit = None
+        self._bg_image = pygame.image.load(
+            theme.asset_path("backgrounds", "start_background.png")
+        ).convert()
 
     def on_enter(self):
         self._build_ui()
@@ -43,7 +46,7 @@ class StartMenuScene(BaseScene):
 
         self.btn_quit = Button(
             rect=(cx, sh // 2 + 60, 300, 50),
-            text="Quit",
+            text="Exit",
             font_key="display",
             font_size=28,
             on_click=self._quit
@@ -57,12 +60,13 @@ class StartMenuScene(BaseScene):
             self.btn_quit.handle_event(event, pos)
 
     def render(self, surface):
-        surface.fill((30, 25, 20))
+        super().render(surface)
 
     def render_ui(self, screen):
-        font = theme.get_font("display", 48)
-        title = font.render("GO GAME", True, (240, 230, 210))
-        screen.blit(title, title.get_rect(center=(screen.get_width() // 2, 120)))
+        theme.draw_background_cover(screen, self._bg_image)
+        font = theme.get_font("pretty", 140)
+        title = font.render("GO", True,  theme.TEXT_PRIMARY)
+        screen.blit(title, title.get_rect(center=(screen.get_width() // 2, 320)))
 
         self.btn_start.render(screen)
         self.btn_resume.render(screen)
