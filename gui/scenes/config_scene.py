@@ -4,6 +4,7 @@ import pygame
 
 from gui.scenes.base_scene import BaseScene
 from gui.scenes.game_scene import GameScene
+from gui.scenes.start_menu_scene import StartMenuScene
 from gui.widgets.text_input import TextInput
 from gui.widgets.radio_group import RadioGroup
 from gui.widgets.button import Button
@@ -23,6 +24,7 @@ class ConfigScene(BaseScene):
         self.player2_input = None
         self.board_selector = None
         self.start_button = None
+        self.back_btn = None
 
         self._bg_image = pygame.image.load(
             theme.asset_path("backgrounds", "config_background.png")
@@ -53,12 +55,22 @@ class ConfigScene(BaseScene):
         self.player2_input = None
         self.board_selector = None
         self.start_button = None
+        self.back_btn = None
 
         title_y = max(120, int(h * 0.18))
 
         # -----------------------------
         # MODE SELECTION
         # -----------------------------
+        # Back button
+        self.back_btn = Button(
+            rect=(20, 20, 140, 44),
+            text="Back",
+            font_key="display",
+            font_size=22,
+            on_click=self._go_back
+        )
+
         if self.mode is None:
             btn_w = 320
             btn_h = 70
@@ -150,6 +162,9 @@ class ConfigScene(BaseScene):
     def handle_event(self, event):
         mouse_pos = event.pos if hasattr(event, "pos") else None
 
+        if self.back_btn:
+            self.back_btn.handle_event(event, mouse_pos)
+
         if self.mode is None:
             if self.btn_pvp:
                 self.btn_pvp.handle_event(event, mouse_pos)
@@ -164,6 +179,7 @@ class ConfigScene(BaseScene):
 
         self.board_selector.handle_event(event, mouse_pos)
         self.start_button.handle_event(event, mouse_pos)
+        self.back_btn.handle_event(event, mouse_pos)
 
     # -----------------------------
     # Render
@@ -179,6 +195,10 @@ class ConfigScene(BaseScene):
         title_font = theme.get_font("pretty", 72)
         title = title_font.render("New Game", True, theme.TEXT_PRIMARY)
         screen.blit(title, title.get_rect(center=(w // 2, self._title_y + 60)))
+
+        # DESENEAZĂ BACK MEREU
+        if self.back_btn:
+            self.back_btn.render(screen)
 
         if self.mode is None:
             self.btn_pvp.render(screen)
@@ -218,3 +238,6 @@ class ConfigScene(BaseScene):
         }
 
         self.app.scene_manager.set_scene(GameScene(self.app, game_config))
+
+    def _go_back(self):
+        self.app.scene_manager.set_scene(StartMenuScene(self.app))

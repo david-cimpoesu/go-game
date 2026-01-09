@@ -230,6 +230,8 @@ class GameScene(BaseScene):
 
             # success:
             self.last_move = (r, c)
+            self.board_renderer.set_last_move(self.last_move)
+
             self.ai_timer = 0.0
             self.move_history.append(Move(r, c, self.current_player))
 
@@ -273,6 +275,8 @@ class GameScene(BaseScene):
                         return
 
                     self.last_move = (r, c)
+                    self.board_renderer.set_last_move(self.last_move)
+
                     self.current_player = Player.BLACK
                     self.consecutive_passes = 0
                     self.move_history.append(Move(r, c, Player.WHITE))
@@ -469,8 +473,9 @@ class GameScene(BaseScene):
         self.current_player = self.current_player.opponent()
         self._hover_cache_coord = None
 
-        # reset timer AI ca să nu sară instant
         self.ai_timer = 0.0
+        self.last_move = None
+        self.board_renderer.set_last_move(None)
 
     def _quit_to_menu(self):
         from gui.scenes.start_menu_scene import StartMenuScene
@@ -485,6 +490,7 @@ class GameScene(BaseScene):
             "game_over": self.game_over,
             "final_score": self.final_score,
             "vs_ai": self.vs_ai,
+            "last_move": self.last_move,  # ✅ ADD
         }
 
     def load_state_dict(self, d):
@@ -495,6 +501,7 @@ class GameScene(BaseScene):
         self.game_over = d.get("game_over", False)
         self.final_score = d.get("final_score", None)
         self.vs_ai = d.get("vs_ai", False)
+        self.last_move = d.get("last_move", None)
 
         if self.vs_ai:
             self.ai_player = RandomAI(Player.WHITE)
@@ -534,6 +541,8 @@ class GameScene(BaseScene):
         self.game_over_modal = None
         self.ai_timer = 0.0
         self.load_state_dict(state)
+        if self.board_renderer:
+            self.board_renderer.set_last_move(self.last_move)
 
     def _undo(self):
         if not self.undo_stack:

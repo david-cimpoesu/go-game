@@ -54,6 +54,8 @@ class BoardRenderer:
         self.hover_coord = None
         self.hover_legal = False
 
+        self.last_move = None
+
     # -------------------------------
     # API CALLED BY GameScene
     # -------------------------------
@@ -70,6 +72,7 @@ class BoardRenderer:
 
         self._draw_grid(surface)
         self._draw_stones(surface)
+        self._draw_last_move(surface)
         self._draw_hover(surface)
 
     # -------------------------------
@@ -125,6 +128,11 @@ class BoardRenderer:
             return
 
         r, c = self.hover_coord
+
+        # NU desenăm hover peste pietre existente
+        if self.board.grid[r][c] != ".":
+            return
+
         center = self.metrics.coord_to_pixel(r, c)
 
         radius = int(self.metrics.cell * 0.45)
@@ -141,3 +149,29 @@ class BoardRenderer:
             hover_surf,
             (center[0] - radius, center[1] - radius)
         )
+
+    def set_last_move(self, coord):
+        self.last_move = coord
+
+    def _draw_last_move(self, surface):
+        if self.last_move is None:
+            return
+
+        r, c = self.last_move
+
+        # dacă nu mai e piatră acolo (undo etc)
+        if self.board.grid[r][c] == ".":
+            return
+
+        center = self.metrics.coord_to_pixel(r, c)
+        radius = int(self.metrics.cell * 0.16)
+        thickness = max(1, int(self.metrics.cell * 0.025))
+
+        pygame.draw.circle(
+            surface,
+            (120, 180, 255),
+            (int(center[0]), int(center[1])),
+            radius,
+            thickness
+        )
+
