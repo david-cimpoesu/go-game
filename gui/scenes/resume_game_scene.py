@@ -110,16 +110,17 @@ class ResumeGameScene(BaseScene):
         self._build_ui()
 
     def _format_preview(self, p: dict):
-        """Formats a save preview for display."""
         if not p:
             return "Unknown Save"
 
-        lines = [
-            f"Board: {p.get('board_size', '?')}x{p.get('board_size', '?')}",
-            f"Moves: {p.get('moves', 0)}",
-            f"B: {p.get('black_score', 0)}  W: {p.get('white_score', 0)}",
-        ]
-        return "\n".join(lines)
+        p1 = p.get("player1_name", "Player 1")
+        p2 = p.get("player2_name", "Player 2")
+
+        line1 = f"{p1} vs {p2}"
+        line2 = f"Board: {p.get('board_size', '?')}x{p.get('board_size', '?')}   Moves: {p.get('moves', 0)}"
+        line3 = f"B: {p.get('black_score', 0)}   W: {p.get('white_score', 0)}"
+
+        return "\n".join([line1, line2, line3])
 
     def _ask_resume(self, save_slot):
         """Asks for confirmation before resuming a save."""

@@ -63,6 +63,19 @@ class Button:
             border_radius=self.border_radius,
         )
 
-        text_surf = self.font.render(self.text, True, self.text_color)
-        text_rect = text_surf.get_rect(center=self.rect.center)
-        surface.blit(text_surf, text_rect)
+        if "\n" in self.text:
+            lines = self.text.split("\n")
+            line_surfs = [self.font.render(line, True, self.text_color) for line in lines]
+
+            total_h = sum(s.get_height() for s in line_surfs)
+            y = self.rect.centery - total_h // 2
+
+            for surf in line_surfs:
+                rect = surf.get_rect(centerx=self.rect.centerx, y=y)
+                surface.blit(surf, rect)
+                y += surf.get_height()
+        else:
+            text_surf = self.font.render(self.text, True, self.text_color)
+            text_rect = text_surf.get_rect(center=self.rect.center)
+            surface.blit(text_surf, text_rect)
+

@@ -473,6 +473,8 @@ class GameScene(BaseScene):
             "moves": len(self.move_history),
             "black_score": (self.final_score or {}).get("total", {}).get("black", 0),
             "white_score": (self.final_score or {}).get("total", {}).get("white", 0),
+            "player1_name": self.game_config.get("player1_name", "Player 1"),
+            "player2_name": self.game_config.get("player2_name", "Player 2"),
         }
 
         self.app.save_manager.save_new(
@@ -487,7 +489,6 @@ class GameScene(BaseScene):
 
     def _pass_turn(self, from_ai=False):
         """Passes the current turn and handles game-end on consecutive passes."""
-        print("DEBUG: _pass_turn CALLED, BEFORE:", self.consecutive_passes)
 
         if self.game_over:
             return
@@ -518,7 +519,6 @@ class GameScene(BaseScene):
         self.last_move = None
         self.board_renderer.set_last_move(None)
 
-        print("DEBUG: _pass_turn END, AFTER:", self.consecutive_passes)
 
     def _quit_to_menu(self):
         """Returns to the start menu scene."""
