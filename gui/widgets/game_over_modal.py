@@ -18,7 +18,8 @@ class GameOverModal:
         w, h = screen_size
 
         modal_w = 500
-        modal_h = 300
+        modal_h = 400
+        content_offset_y = -50
 
         self.modal = Modal((
             (w - modal_w) // 2,
@@ -33,7 +34,7 @@ class GameOverModal:
         self.on_save = on_save
 
         btn_stats = Button(
-            rect=(w // 2 - 200, h // 2 + 30, 400, 44),
+            rect=(w // 2 - 200, h // 2 + 30 + content_offset_y, 400, 44),
             text="See Game Statistics",
             font_key="display",
             font_size=22,
@@ -41,7 +42,7 @@ class GameOverModal:
         )
 
         btn_save = Button(
-            rect=(w // 2 - 200, h // 2 + 90, 400, 44),
+            rect=(w // 2 - 200, h // 2 + 90 + content_offset_y, 400, 44),
             text="Save Game",
             font_key="display",
             font_size=22,
@@ -49,7 +50,7 @@ class GameOverModal:
         )
 
         btn_menu = Button(
-            rect=(w // 2 - 200, h // 2 + 150, 400, 44),
+            rect=(w // 2 - 200, h // 2 + 150 + content_offset_y, 400, 44),
             text="Back to Menu",
             font_key="display",
             font_size=22,
@@ -87,5 +88,5 @@ class GameOverModal:
         title = font_title.render("Game Over", True, (20, 20, 20))
         winner = font_text.render(text, True, (20, 20, 20))
 
-        screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 80)))
-        screen.blit(winner, winner.get_rect(center=(w // 2, h // 2 - 30)))
+        screen.blit(title, title.get_rect(center=(w // 2, h // 2 - 130)))
+        screen.blit(winner, winner.get_rect(center=(w // 2, h // 2 - 80)))

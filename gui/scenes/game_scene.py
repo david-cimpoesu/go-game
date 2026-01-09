@@ -9,6 +9,7 @@ and end-of-game modals.
 
 import copy
 import pygame
+import random
 
 from gui.scenes.base_scene import BaseScene
 from gui.layout.metrics import BoardMetrics
@@ -278,10 +279,20 @@ class GameScene(BaseScene):
             if self.ai_timer >= 1.0:
                 self.ai_timer = 0.0
 
+                if self.consecutive_passes == 1:
+
+                    if random.random() < 0.7:
+                        self._suppress_ai_move = True
+                        self._pass_turn(from_ai=True)
+                        self._hover_cache_coord = None
+                        return
+                    # altfel AI continuă și încearcă să joace ceva
+
+                # AI joacă normal
                 move = self.ai_player.choose_move(self.board)
 
                 if move is None:
-                    self._pass_turn()  # _pass_turn() se ocupă de undo snapshot
+                    self._pass_turn(from_ai=True)
                 else:
                     r, c = move
 
@@ -344,7 +355,7 @@ class GameScene(BaseScene):
         self.btn_pass.render(screen)
 
         # fonts (UI only, no scaling)
-        font_main = theme.get_font("display", 28)
+        font_main = theme.get_font("pretty", 35)
         font_name = theme.get_font("pretty", 35)
         font_score = theme.get_font("display", 18)
 
@@ -393,7 +404,7 @@ class GameScene(BaseScene):
             (self.board_rect.centerx, self.board_rect.top)
         )
 
-        turn_label = font_main.render(f"Turn: {p}", True, theme.TEXT_PRIMARY)
+        turn_label = font_main.render(f"Turn - {p}", True, theme.TEXT_LIGHT)
         turn_rect = turn_label.get_rect(
             midbottom=(board_top_screen[0], board_top_screen[1] - 10)
         )
@@ -474,32 +485,40 @@ class GameScene(BaseScene):
     # Game logic helpers
     # --------------------------------------------------
 
-    def _pass_turn(self):
+    def _pass_turn(self, from_ai=False):
         """Passes the current turn and handles game-end on consecutive passes."""
+        print("DEBUG: _pass_turn CALLED, BEFORE:", self.consecutive_passes)
+
         if self.game_over:
             return
 
-        # dacă e vs AI și e rândul AI-ului, ignorăm click-ul omului
-        if self.vs_ai and self.current_player == Player.WHITE:
+        # 🔥 Blochează DOAR click-ul jucătorului, NU și pass-ul AI-ului
+        if self.vs_ai and self.current_player == Player.WHITE and not from_ai:
             return
 
         self._push_undo_point()
 
+        # 1. Înregistrează PASS-ul
+        self.move_history.append(("PASS", self.current_player))
+
         self.consecutive_passes += 1
+
+        # 2. Verifică dacă e al doilea pass consecutiv
         if self.consecutive_passes >= 2:
             self.game_over = True
             self.final_score = self.board.compute_score()
             self._open_game_over_modal()
             return
 
-        self.move_history.append(("PASS", self.current_player))
-
+        # 3. Continuă jocul normal
         self.current_player = self.current_player.opponent()
         self._hover_cache_coord = None
 
         self.ai_timer = 0.0
         self.last_move = None
         self.board_renderer.set_last_move(None)
+
+        print("DEBUG: _pass_turn END, AFTER:", self.consecutive_passes)
 
     def _quit_to_menu(self):
         """Returns to the start menu scene."""

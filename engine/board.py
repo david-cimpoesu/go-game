@@ -29,21 +29,31 @@ class Board:
         if self.grid[row][col] != ".":
             return False
 
-        snapshot = copy.deepcopy(self.grid)
+        # FULL snapshot
+        snapshot_grid = copy.deepcopy(self.grid)
+        snapshot_cb = self.captured_black
+        snapshot_cw = self.captured_white
+
         self.grid[row][col] = player.value
 
         captured = self._apply_captures(row, col, player)
 
         group = get_group(self.grid, row, col)
         if count_liberties(self.grid, group) == 0 and not captured:
-            self.grid = snapshot
+            # rollback
+            self.grid = snapshot_grid
+            self.captured_black = snapshot_cb
+            self.captured_white = snapshot_cw
             return False
 
         if self.previous_grid == self.grid:
-            self.grid = snapshot
+            # rollback
+            self.grid = snapshot_grid
+            self.captured_black = snapshot_cb
+            self.captured_white = snapshot_cw
             return False
 
-        self.previous_grid = snapshot
+        self.previous_grid = snapshot_grid
         return True
 
     def _apply_captures(self, row: int, col: int, player: Player) -> bool:
@@ -126,7 +136,7 @@ class Board:
         return black, white
 
     def compute_territory(self):
-        """Computes territory for both players."""
+        """Computes territory for both players (strict enclosure)."""
         visited = set()
         black_territory = 0
         white_territory = 0
@@ -141,12 +151,17 @@ class Board:
                 stack = [(r, c)]
                 region = set()
                 borders = set()
+                touches_edge = False
 
                 while stack:
                     cr, cc = stack.pop()
                     if (cr, cc) in region:
                         continue
                     region.add((cr, cc))
+
+                    # dacă atinge marginea, nu e teritoriu închis
+                    if cr == 0 or cr == self.size - 1 or cc == 0 or cc == self.size - 1:
+                        touches_edge = True
 
                     for nr, nc in get_neighbors(cr, cc, self.size):
                         val = self.grid[nr][nc]
@@ -158,7 +173,8 @@ class Board:
 
                 visited |= region
 
-                if len(borders) == 1:
+                # DOAR dacă e complet închis și o singură culoare
+                if not touches_edge and len(borders) == 1:
                     owner = list(borders)[0]
                     if owner == Player.BLACK.value:
                         black_territory += len(region)
@@ -168,48 +184,8 @@ class Board:
         return black_territory, white_territory
 
     def compute_score(self):
-        """Computes the final score."""
-        visited = set()
-        size = self.size
-
-        territory_black = 0
-        territory_white = 0
-
-        def neighbors(r, c):
-            for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-                nr, nc = r + dr, c + dc
-                if 0 <= nr < size and 0 <= nc < size:
-                    yield nr, nc
-
-        for r in range(size):
-            for c in range(size):
-                if self.grid[r][c] != ".":
-                    continue
-                if (r, c) in visited:
-                    continue
-
-                stack = [(r, c)]
-                visited.add((r, c))
-                region = [(r, c)]
-                bordering_colors = set()
-
-                while stack:
-                    cr, cc = stack.pop()
-                    for nr, nc in neighbors(cr, cc):
-                        if self.grid[nr][nc] == ".":
-                            if (nr, nc) not in visited:
-                                visited.add((nr, nc))
-                                stack.append((nr, nc))
-                                region.append((nr, nc))
-                        else:
-                            bordering_colors.add(self.grid[nr][nc])
-
-                if len(bordering_colors) == 1:
-                    color = list(bordering_colors)[0]
-                    if color == Player.BLACK.value:
-                        territory_black += len(region)
-                    elif color == Player.WHITE.value:
-                        territory_white += len(region)
+        """Computes the final score using territory + captures."""
+        territory_black, territory_white = self.compute_territory()
 
         black_score = territory_black + self.captured_white
         white_score = territory_white + self.captured_black
