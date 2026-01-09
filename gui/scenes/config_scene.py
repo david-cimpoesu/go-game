@@ -1,4 +1,6 @@
-# gui/scenes/config_scene.py
+"""
+Game configuration scene.
+"""
 
 import pygame
 
@@ -10,13 +12,18 @@ from gui.widgets.radio_group import RadioGroup
 from gui.widgets.button import Button
 from gui.rendering import theme
 
+
 class ConfigScene(BaseScene):
+    """
+    Scene for configuring a new game.
+    """
+
     def __init__(self, app):
+        """Initializes the configuration scene."""
         super().__init__(app)
 
         self.mode = None  # None | "pvp" | "pve"
 
-        # widgets
         self.btn_pvp = None
         self.btn_pve = None
 
@@ -30,25 +37,18 @@ class ConfigScene(BaseScene):
             theme.asset_path("backgrounds", "config_background.png")
         ).convert()
 
-    # -----------------------------
-    # Lifecycle
-    # -----------------------------
-
     def on_enter(self):
-
+        """Called when the scene becomes active."""
         self._build_ui()
 
     def on_resize(self, size):
+        """Rebuilds the UI on resize."""
         self._build_ui()
 
-    # -----------------------------
-    # UI builder
-    # -----------------------------
-
     def _build_ui(self):
+        """Builds or rebuilds the UI layout."""
         w, h = self.app.screen.get_size()
 
-        # reset all
         self.btn_pvp = None
         self.btn_pve = None
         self.player1_input = None
@@ -59,10 +59,6 @@ class ConfigScene(BaseScene):
 
         title_y = max(120, int(h * 0.18))
 
-        # -----------------------------
-        # MODE SELECTION
-        # -----------------------------
-        # Back button
         self.back_btn = Button(
             rect=(20, 20, 140, 44),
             text="Back",
@@ -97,10 +93,6 @@ class ConfigScene(BaseScene):
             self._title_y = title_y
             return
 
-        # -----------------------------
-        # GAME SETUP
-        # -----------------------------
-
         inputs_y = title_y + 120
 
         input_w = min(520, int(w * 0.60))
@@ -122,7 +114,6 @@ class ConfigScene(BaseScene):
                 placeholder="Player 2 name"
             )
         else:
-            # fake locked AI input
             self.player2_input = TextInput(
                 rect=(input_x, inputs_y + 78, input_w, input_h),
                 font_key="display",
@@ -131,7 +122,6 @@ class ConfigScene(BaseScene):
             )
             self.player2_input.text = "AI"
 
-        # board size selector
         radio_y = inputs_y + 78 + 90
         radio_x = w // 2 - 140
 
@@ -155,11 +145,8 @@ class ConfigScene(BaseScene):
 
         self._title_y = title_y
 
-    # -----------------------------
-    # Events
-    # -----------------------------
-
     def handle_event(self, event):
+        """Handles input events."""
         mouse_pos = event.pos if hasattr(event, "pos") else None
 
         if self.back_btn:
@@ -181,14 +168,12 @@ class ConfigScene(BaseScene):
         self.start_button.handle_event(event, mouse_pos)
         self.back_btn.handle_event(event, mouse_pos)
 
-    # -----------------------------
-    # Render
-    # -----------------------------
-
     def render(self, surface):
+        """Renders the scene."""
         super().render(surface)
 
     def render_ui(self, screen):
+        """Renders the scene UI."""
         theme.draw_background_cover(screen, self._bg_image)
         w, _ = screen.get_size()
 
@@ -196,7 +181,6 @@ class ConfigScene(BaseScene):
         title = title_font.render("New Game", True, theme.TEXT_PRIMARY)
         screen.blit(title, title.get_rect(center=(w // 2, self._title_y + 60)))
 
-        # DESENEAZĂ BACK MEREU
         if self.back_btn:
             self.back_btn.render(screen)
 
@@ -210,15 +194,13 @@ class ConfigScene(BaseScene):
         self.board_selector.render(screen)
         self.start_button.render(screen)
 
-    # -----------------------------
-    # Logic
-    # -----------------------------
-
     def _select_mode(self, mode):
+        """Selects the game mode."""
         self.mode = mode
         self._build_ui()
 
     def _start_game(self):
+        """Starts the game using the selected configuration."""
         p1 = self.player1_input.text.strip() or "Player 1"
 
         if self.mode == "pvp":
@@ -240,4 +222,5 @@ class ConfigScene(BaseScene):
         self.app.scene_manager.set_scene(GameScene(self.app, game_config))
 
     def _go_back(self):
+        """Returns to the start menu."""
         self.app.scene_manager.set_scene(StartMenuScene(self.app))

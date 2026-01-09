@@ -1,3 +1,7 @@
+"""
+Game over modal dialog.
+"""
+
 import pygame
 from gui.widgets.modal import Modal
 from gui.widgets.button import Button
@@ -5,7 +9,12 @@ from gui.rendering import theme
 
 
 class GameOverModal:
+    """
+    Modal shown when the game ends.
+    """
+
     def __init__(self, screen_size, final_score, on_back_to_menu, on_show_stats, on_save):
+        """Creates the game over modal."""
         w, h = screen_size
 
         modal_w = 500
@@ -23,7 +32,6 @@ class GameOverModal:
         self.on_show_stats = on_show_stats
         self.on_save = on_save
 
-        # Buttons
         btn_stats = Button(
             rect=(w // 2 - 200, h // 2 + 30, 400, 44),
             text="See Game Statistics",
@@ -53,10 +61,12 @@ class GameOverModal:
         self.modal.add(btn_menu)
 
     def handle_event(self, event):
+        """Handles input events."""
         if hasattr(event, "pos"):
             self.modal.handle_event(event, event.pos)
 
     def render(self, screen):
+        """Renders the modal."""
         self.modal.render(screen)
 
         font_title = theme.get_font("display", 36)

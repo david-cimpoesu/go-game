@@ -1,3 +1,7 @@
+"""
+Application entry point.
+"""
+
 import os
 import sys
 

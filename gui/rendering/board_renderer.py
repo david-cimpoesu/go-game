@@ -1,3 +1,7 @@
+"""
+Board rendering using pygame.
+"""
+
 import os
 import pygame
 from gui.rendering import theme
@@ -5,13 +9,15 @@ from engine.move import Player
 
 
 class BoardRenderer:
+    """
+    Handles drawing the board, stones, hover preview and last move.
+    """
+
     def __init__(self, board, metrics):
+        """Initializes the renderer and loads assets."""
         self.board = board
         self.metrics = metrics
 
-        # -------------------------------
-        # LOAD ASSETS (STRICT)
-        # -------------------------------
         board_path = theme.asset_path("board.png")
         black_path = theme.asset_path("black.png")
         white_path = theme.asset_path("white.png")
@@ -27,17 +33,11 @@ class BoardRenderer:
         self.black_img = pygame.image.load(black_path).convert_alpha()
         self.white_img = pygame.image.load(white_path).convert_alpha()
 
-        # -------------------------------
-        # SCALE BOARD IMAGE TO RECT
-        # -------------------------------
         self.board_img = pygame.transform.smoothscale(
             self.board_img,
             (metrics.board_rect.width, metrics.board_rect.height)
         )
 
-        # -------------------------------
-        # SCALE STONES BASED ON CELL SIZE
-        # -------------------------------
         stone_size = int(metrics.cell * 0.92)
 
         self.black_img = pygame.transform.smoothscale(
@@ -50,24 +50,18 @@ class BoardRenderer:
         self._black_rect = self.black_img.get_rect()
         self._white_rect = self.white_img.get_rect()
 
-        # hover state ONLY
         self.hover_coord = None
         self.hover_legal = False
 
         self.last_move = None
 
-    # -------------------------------
-    # API CALLED BY GameScene
-    # -------------------------------
     def set_hover(self, coord, legal):
+        """Sets hover preview state."""
         self.hover_coord = coord
         self.hover_legal = legal
 
-    # -------------------------------
-    # MAIN RENDER
-    # -------------------------------
     def render(self, surface):
-        # board background
+        """Renders the full board."""
         surface.blit(self.board_img, self.metrics.board_rect.topleft)
 
         self._draw_grid(surface)
@@ -75,61 +69,50 @@ class BoardRenderer:
         self._draw_last_move(surface)
         self._draw_hover(surface)
 
-    # -------------------------------
-    # GRID
-    # -------------------------------
     def _draw_grid(self, surface):
+        """Draws the grid lines."""
         n = self.board.size
-
-        # grosime adaptivă, dar stabilă
         thickness = max(2, int(self.metrics.cell * 0.06))
 
         for i in range(n):
-            # vertical
             start = self.metrics.coord_to_pixel(0, i)
             end = self.metrics.coord_to_pixel(n - 1, i)
             pygame.draw.aaline(surface, theme.GRID_COLOR, start, end)
             pygame.draw.line(surface, theme.GRID_COLOR, start, end, thickness)
 
-            # horizontal
             start = self.metrics.coord_to_pixel(i, 0)
             end = self.metrics.coord_to_pixel(i, n - 1)
             pygame.draw.aaline(surface, theme.GRID_COLOR, start, end)
             pygame.draw.line(surface, theme.GRID_COLOR, start, end, thickness)
 
-    # -------------------------------
-    # STONES (PNG ONLY)
-    # -------------------------------
     def _draw_stones(self, surface):
+        """Draws all stones on the board."""
         n = self.board.size
 
         for r in range(n):
             for c in range(n):
                 val = self.board.grid[r][c]
 
-                if val == ".":  # empty
+                if val == ".":
                     continue
 
                 center = self.metrics.coord_to_pixel(r, c)
 
-                if val == Player.BLACK.value:  # "B"
+                if val == Player.BLACK.value:
                     self._black_rect.center = center
                     surface.blit(self.black_img, self._black_rect)
 
-                elif val == Player.WHITE.value:  # "W"
+                elif val == Player.WHITE.value:
                     self._white_rect.center = center
                     surface.blit(self.white_img, self._white_rect)
 
-    # -------------------------------
-    # HOVER (PREVIEW ONLY)
-    # -------------------------------
     def _draw_hover(self, surface):
+        """Draws hover preview."""
         if self.hover_coord is None:
             return
 
         r, c = self.hover_coord
 
-        # NU desenăm hover peste pietre existente
         if self.board.grid[r][c] != ".":
             return
 
@@ -151,15 +134,16 @@ class BoardRenderer:
         )
 
     def set_last_move(self, coord):
+        """Sets the last played move for highlighting."""
         self.last_move = coord
 
     def _draw_last_move(self, surface):
+        """Draws a marker on the last move."""
         if self.last_move is None:
             return
 
         r, c = self.last_move
 
-        # dacă nu mai e piatră acolo (undo etc)
         if self.board.grid[r][c] == ".":
             return
 
@@ -174,4 +158,3 @@ class BoardRenderer:
             radius,
             thickness
         )
-

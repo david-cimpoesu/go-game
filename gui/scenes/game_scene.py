@@ -1,3 +1,10 @@
+"""
+Main gameplay scene.
+
+Handles input, rendering, move flow (PvP/PvE), undo/redo, saving/loading,
+and end-of-game modals.
+"""
+
 # gui/scenes/game_scene.py
 
 import copy
@@ -18,7 +25,12 @@ from gui.rendering import theme
 
 
 class GameScene(BaseScene):
+    """
+    Scene responsible for running a Go match and all related UI/flow.
+    """
+
     def __init__(self, app, game_config):
+        """Initializes the scene with a given game configuration."""
         super().__init__(app)
         self.game_config = game_config
 
@@ -68,6 +80,7 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def on_enter(self):
+        """Builds initial match state and UI when the scene becomes active."""
         n = int(self.game_config["board_size"])
 
         # engine board
@@ -108,6 +121,7 @@ class GameScene(BaseScene):
         self._build_ui()
 
     def on_resize(self, size):
+        """Rebuilds UI on window resize."""
         self._build_ui()
 
     # --------------------------------------------------
@@ -115,6 +129,7 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def _build_ui(self):
+        """Builds screen-space UI buttons."""
         sw, sh = self.app.screen.get_size()
 
         margin = 20
@@ -171,6 +186,7 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def handle_event(self, event):
+        """Handles keyboard/mouse input and routes events to active UI."""
         if self.confirm_modal:
             self.confirm_modal.handle_event(event)
             return
@@ -246,6 +262,7 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def update(self, dt):
+        """Updates hover state and performs AI moves when applicable."""
         if self.game_over or not self.metrics:
             return
 
@@ -310,11 +327,13 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def render(self, surface):
+        """Renders world-space elements."""
         theme.draw_background_cover(surface,self._bg_image)
         if self.board_renderer:
             self.board_renderer.render(surface)
 
     def render_ui(self, screen):
+        """Renders screen-space UI and active modals."""
         if self.confirm_modal:
             self.confirm_modal.render(screen)
 
@@ -390,6 +409,7 @@ class GameScene(BaseScene):
             self.statistics_modal.render(screen)
 
     def _open_game_over_modal(self):
+        """Creates and opens the game over modal."""
         self.game_over_modal = GameOverModal(
             self.app.screen.get_size(),
             self.final_score,
@@ -400,6 +420,7 @@ class GameScene(BaseScene):
         )
 
     def _show_statistics(self):
+        """Opens the statistics modal."""
         from gui.widgets.statistics_modal import StatisticsModal
 
         self.statistics_modal = StatisticsModal(
@@ -411,6 +432,7 @@ class GameScene(BaseScene):
         )
 
     def _request_quit(self):
+        """Requests quitting and shows the confirm modal."""
         from gui.widgets.confirm_modal import ConfirmModal
 
         def do_save_and_quit():
@@ -433,6 +455,7 @@ class GameScene(BaseScene):
         )
 
     def _save_session(self, is_finished: bool):
+        """Saves the current session state via the app save manager."""
         # preview minimal (poți îmbogăți ulterior)
         preview = {
             "board_size": self.board.size,
@@ -452,6 +475,7 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def _pass_turn(self):
+        """Passes the current turn and handles game-end on consecutive passes."""
         if self.game_over:
             return
 
@@ -478,10 +502,12 @@ class GameScene(BaseScene):
         self.board_renderer.set_last_move(None)
 
     def _quit_to_menu(self):
+        """Returns to the start menu scene."""
         from gui.scenes.start_menu_scene import StartMenuScene
         self.app.scene_manager.set_scene(StartMenuScene(self.app))
 
     def get_state_dict(self):
+        """Serializes the current scene state to a dictionary."""
         return {
             "board": self.board.to_dict(),
             "move_history": [self._serialize_history_item(m) for m in self.move_history],
@@ -494,6 +520,7 @@ class GameScene(BaseScene):
         }
 
     def load_state_dict(self, d):
+        """Loads scene state from a dictionary."""
         self.board = Board.from_dict(d["board"])
         self.move_history = [self._deserialize_history_item(x) for x in d.get("move_history", [])]
         self.current_player = Player[d["current_player"]]
@@ -517,6 +544,7 @@ class GameScene(BaseScene):
             self._open_game_over_modal()
 
     def _serialize_history_item(self, item):
+        """Serializes a move history item."""
         # PASS: ("PASS", Player.BLACK)
         if isinstance(item, tuple) and item[0] == "PASS":
             _, player = item
@@ -526,6 +554,7 @@ class GameScene(BaseScene):
         return {"type": "move", "data": item.to_dict()}
 
     def _deserialize_history_item(self, d):
+        """Deserializes a move history item."""
         t = d.get("type")
         if t == "pass":
             return ("PASS", Player[d["player"]])
@@ -534,9 +563,11 @@ class GameScene(BaseScene):
         return Move.from_dict(d["data"])
 
     def _snapshot(self):
+        """Takes a snapshot of the current state for undo/redo."""
         return self.get_state_dict()
 
     def _restore(self, state):
+        """Restores a previously saved state snapshot."""
         self.statistics_modal = None
         self.game_over_modal = None
         self.ai_timer = 0.0
@@ -545,6 +576,7 @@ class GameScene(BaseScene):
             self.board_renderer.set_last_move(self.last_move)
 
     def _undo(self):
+        """Performs an undo if possible."""
         if not self.undo_stack:
             return
 
@@ -556,6 +588,7 @@ class GameScene(BaseScene):
             self._suppress_ai_move = True
 
     def _redo(self):
+        """Performs a redo if possible."""
         if not self.redo_stack:
             return
 
@@ -570,6 +603,7 @@ class GameScene(BaseScene):
             self._restore(state)
 
     def _push_undo_point(self):
+        """Pushes a new undo checkpoint and clears redo history."""
         self.undo_stack.append(self._snapshot())
         self.redo_stack.clear()
 
@@ -578,6 +612,7 @@ class GameScene(BaseScene):
     # --------------------------------------------------
 
     def _calculate_layout(self):
+        """Computes the board layout in render-surface (world) coordinates."""
         w, h = self.app.render_surface.get_size()
 
         board_size_px = 860 * self.app.supersample

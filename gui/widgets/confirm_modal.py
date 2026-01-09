@@ -1,3 +1,7 @@
+"""
+Confirmation modal dialog.
+"""
+
 import pygame
 from gui.widgets.modal import Modal
 from gui.widgets.button import Button
@@ -5,7 +9,12 @@ from gui.rendering import theme
 
 
 class ConfirmModal:
+    """
+    Modal dialog that asks the user to confirm an action.
+    """
+
     def __init__(self, screen_size, title, message, yes_text, no_text, on_yes, on_no):
+        """Creates a confirmation modal."""
         w, h = screen_size
         modal_w, modal_h = 520, 240
         x = (w - modal_w) // 2
@@ -37,18 +46,22 @@ class ConfirmModal:
         self.modal.add(self.btn_no)
 
     def _yes(self):
+        """Calls the yes callback."""
         if self.on_yes:
             self.on_yes()
 
     def _no(self):
+        """Calls the no callback."""
         if self.on_no:
             self.on_no()
 
     def handle_event(self, event):
+        """Handles input events."""
         if hasattr(event, "pos"):
             self.modal.handle_event(event, event.pos)
 
     def render(self, screen):
+        """Renders the modal."""
         self.modal.render(screen)
 
         font_title = theme.get_font("display", 30)

@@ -1,9 +1,15 @@
+"""
+Low-level rule helpers for Go.
+"""
+
 from typing import List, Set, Tuple
 from .move import Player
+
 Coord = Tuple[int, int]
 
 
 def get_neighbors(row: int, col: int, size: int) -> List[Coord]:
+    """Returns all valid neighboring coordinates."""
     neighbors = []
     for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
         r, c = row + dr, col + dc
@@ -13,6 +19,7 @@ def get_neighbors(row: int, col: int, size: int) -> List[Coord]:
 
 
 def get_group(board: List[List[str]], row: int, col: int) -> Set[Coord]:
+    """Returns the connected group of the stone at the given position."""
     color = board[row][col]
     group = set()
     stack = [(row, col)]
@@ -30,6 +37,7 @@ def get_group(board: List[List[str]], row: int, col: int) -> Set[Coord]:
 
 
 def count_liberties(board: List[List[str]], group: Set[Coord]) -> int:
+    """Counts the number of liberties of a group."""
     liberties = set()
     size = len(board)
 

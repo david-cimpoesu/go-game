@@ -1,8 +1,16 @@
-# gui/widgets/radio_group.py
+"""
+Radio button group widget.
+"""
+
 import pygame
 from gui.rendering import theme
 
+
 class RadioGroup:
+    """
+    Displays and manages a group of selectable radio options.
+    """
+
     def __init__(
         self,
         options,
@@ -13,8 +21,9 @@ class RadioGroup:
         spacing=90,
         radius=10,
     ):
+        """Creates a radio group with the given options."""
         self.options = list(options)
-        self.pos = pos  # (x,y) start in SCREEN coords
+        self.pos = pos
         self.selected = int(selected)
 
         self.font_key = font_key
@@ -23,11 +32,10 @@ class RadioGroup:
 
         self.spacing = spacing
         self.radius = radius
-
-        # computed each render
-        self._hit_circles: list[tuple[int, int, int]] = []  # (cx, cy, r)
+        self._hit_circles = []
 
     def handle_event(self, event, mouse_pos):
+        """Handles mouse selection of radio options."""
         if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
             return
         if mouse_pos is None:
@@ -40,6 +48,7 @@ class RadioGroup:
                 return
 
     def render(self, surface):
+        """Renders the radio buttons and labels."""
         x0, y0 = self.pos
         self._hit_circles.clear()
 
@@ -47,14 +56,11 @@ class RadioGroup:
             cx = x0 + i * self.spacing
             cy = y0
 
-            # outer circle
             pygame.draw.circle(surface, theme.UI_BORDER, (cx, cy), self.radius, 2)
 
-            # selected dot
             if i == self.selected:
                 pygame.draw.circle(surface, theme.TEXT_ACCENT, (cx, cy), self.radius - 4)
 
-            # label
             label = self.font.render(str(opt), True, theme.TEXT_PRIMARY)
             surface.blit(label, (cx + self.radius + 10, cy - label.get_height() // 2))
 

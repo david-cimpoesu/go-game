@@ -1,4 +1,6 @@
-# gui/app.py
+"""
+Main application entry point and game loop.
+"""
 
 import pygame
 
@@ -8,9 +10,13 @@ from pathlib import Path
 from persistence.save_manager import SaveManager
 
 
-
 class App:
+    """
+    Main application class handling window, loop, scenes and rendering.
+    """
+
     def __init__(self, width=1920, height=1010, fps=60, supersample=2):
+        """Initializes the application and all core systems."""
         pygame.init()
         pygame.font.init()
         pygame.display.set_caption("Go")
@@ -39,7 +45,7 @@ class App:
         self.scene_manager = SceneManager(self)
         self.scene_manager.set_scene(StartMenuScene(self))
 
-        # FORCE single initial layout pass (correct place)
+        # FORCE single initial layout pass
         self._handle_resize(self.screen.get_size())
 
         # Persistence (save/load)
@@ -47,8 +53,9 @@ class App:
         self.save_manager.ensure_dirs()
 
     # ---------- mapping helpers ----------
+
     def screen_to_world(self, pos):
-        """Map screen-space pos -> world(render_surface)-space pos. Returns None if outside viewport."""
+        """Maps screen-space coordinates to world-space coordinates."""
         x, y = pos
         vp = self._world_viewport
         if not vp.collidepoint(x, y):
@@ -58,7 +65,7 @@ class App:
         return int(wx), int(wy)
 
     def world_to_screen(self, pos):
-        """Map world pos -> screen pos (useful later)."""
+        """Maps world-space coordinates to screen-space coordinates."""
         x, y = pos
         vp = self._world_viewport
         sx = x * self._world_scale + vp.x
@@ -66,7 +73,9 @@ class App:
         return int(sx), int(sy)
 
     # ---------- main loop ----------
+
     def run(self):
+        """Runs the main application loop."""
         try:
             while self.running:
                 dt = self.clock.tick(self.fps) / 1000.0
@@ -100,6 +109,7 @@ class App:
             pygame.quit()
 
     def _blit_world_letterboxed(self):
+        """Blits the world surface to the screen with letterboxing."""
         sw, sh = self.screen.get_size()
         rw, rh = self.render_surface.get_size()
 
@@ -113,14 +123,12 @@ class App:
 
         self._world_viewport = pygame.Rect(dst_x, dst_y, dst_w, dst_h)
 
-        # wood-like background pentru bare
-        # self.screen.fill((160, 120, 80))
-
         scaled = pygame.transform.smoothscale(
             self.render_surface, (dst_w, dst_h)
         )
         self.screen.blit(scaled, (dst_x, dst_y))
 
     def _handle_resize(self, size):
+        """Handles window resize events."""
         self.screen = pygame.display.set_mode(size, pygame.RESIZABLE)
         self.scene_manager.on_resize(size)

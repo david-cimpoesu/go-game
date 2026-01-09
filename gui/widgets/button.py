@@ -1,8 +1,16 @@
+"""
+Clickable button widget.
+"""
+
 import pygame
 from gui.rendering import theme
 
 
 class Button:
+    """
+    UI button with hover and click behavior.
+    """
+
     def __init__(
         self,
         rect,
@@ -16,6 +24,7 @@ class Button:
         border_radius=8,
         on_click=None,
     ):
+        """Creates a new button."""
         self.rect = pygame.Rect(rect)
         self.text = text
 
@@ -33,6 +42,7 @@ class Button:
         self.hovered = False
 
     def handle_event(self, event, mouse_pos):
+        """Handles mouse events."""
         if event.type == pygame.MOUSEMOTION:
             self.hovered = self.rect.collidepoint(mouse_pos)
 
@@ -41,6 +51,7 @@ class Button:
                 self.on_click()
 
     def render(self, surface):
+        """Renders the button."""
         color = self.hover_color if self.hovered else self.bg_color
 
         pygame.draw.rect(surface, color, self.rect, border_radius=self.border_radius)

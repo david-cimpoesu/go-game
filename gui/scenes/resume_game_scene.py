@@ -1,4 +1,6 @@
-# gui/scenes/resume_game_scene.py
+"""
+Scene for resuming a previously saved game.
+"""
 
 import pygame
 from gui.scenes.base_scene import BaseScene
@@ -10,7 +12,12 @@ from gui.scenes.game_scene import GameScene
 
 
 class ResumeGameScene(BaseScene):
+    """
+    Scene that displays saved games and allows resuming one.
+    """
+
     def __init__(self, app):
+        """Initializes the resume game scene."""
         super().__init__(app)
 
         self.cards = []
@@ -24,15 +31,16 @@ class ResumeGameScene(BaseScene):
         ).convert()
 
     def on_enter(self):
+        """Loads save slots and builds the UI."""
         self.saves = self.app.save_manager.list_slots()
         self._build_ui()
 
     def _build_ui(self):
+        """Builds the UI layout for save slots."""
         sw, sh = self.app.screen.get_size()
 
         self.cards.clear()
 
-        # Back button
         self.back_btn = Button(
             rect=(20, 20, 140, 44),
             text="Back",
@@ -41,7 +49,6 @@ class ResumeGameScene(BaseScene):
             on_click=self._back
         )
 
-        # Layout cards: grid 4x4
         cols = 4
         card_w = 260
         card_h = 120
@@ -67,9 +74,8 @@ class ResumeGameScene(BaseScene):
 
             self.cards.append(btn)
 
-    # --------------------
-
     def handle_event(self, event):
+        """Handles input events."""
         if self.confirm_modal:
             self.confirm_modal.handle_event(event)
             return
@@ -81,13 +87,14 @@ class ResumeGameScene(BaseScene):
                 c.handle_event(event, pos)
 
     def render(self, surface):
+        """Renders the scene."""
         super().render(surface)
 
-
     def render_ui(self, screen):
+        """Renders the UI."""
         theme.draw_background_cover(screen, self._bg_image)
         font = theme.get_font("pretty", 42)
-        title = font.render("Resume Game", True,  theme.TEXT_PRIMARY)
+        title = font.render("Resume Game", True, theme.TEXT_PRIMARY)
         screen.blit(title, title.get_rect(center=(screen.get_width() // 2, 60)))
 
         self.back_btn.render(screen)
@@ -99,11 +106,11 @@ class ResumeGameScene(BaseScene):
             self.confirm_modal.render(screen)
 
     def on_resize(self, size):
+        """Rebuilds the UI on resize."""
         self._build_ui()
 
-    # --------------------
-
     def _format_preview(self, p: dict):
+        """Formats a save preview for display."""
         if not p:
             return "Unknown Save"
 
@@ -114,9 +121,8 @@ class ResumeGameScene(BaseScene):
         ]
         return "\n".join(lines)
 
-    # --------------------
-
     def _ask_resume(self, save_slot):
+        """Asks for confirmation before resuming a save."""
         def do_resume():
             payload = self.app.save_manager.load(save_slot.slot_id)
             if not payload:
@@ -147,8 +153,7 @@ class ResumeGameScene(BaseScene):
             on_no=do_cancel
         )
 
-    # --------------------
-
     def _back(self):
+        """Returns to the start menu."""
         from gui.scenes.start_menu_scene import StartMenuScene
         self.app.scene_manager.set_scene(StartMenuScene(self.app))

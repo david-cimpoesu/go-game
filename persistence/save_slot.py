@@ -1,4 +1,6 @@
-# persistence/save_slot.py
+"""
+Save slot metadata structure.
+"""
 
 from __future__ import annotations
 
@@ -9,15 +11,16 @@ from typing import Any, Dict
 @dataclass
 class SaveSlot:
     """
-    Metadata + filename pointer. Conținutul complet e în fișierul save_XXX.json.
+    Metadata for a save slot.
     """
-    slot_id: str                 # ex: "save_004"
-    filename: str                # ex: "save_004.json"
-    timestamp: str               # ISO string
+    slot_id: str
+    filename: str
+    timestamp: str
     is_finished: bool
-    preview: Dict[str, Any]      # ex: board_size, moves, black_score, white_score
+    preview: Dict[str, Any]
 
     def to_dict(self) -> Dict[str, Any]:
+        """Serializes the slot to a dictionary."""
         return {
             "id": self.slot_id,
             "filename": self.filename,
@@ -28,6 +31,7 @@ class SaveSlot:
 
     @staticmethod
     def from_dict(d: Dict[str, Any]) -> "SaveSlot":
+        """Creates a SaveSlot from a dictionary."""
         return SaveSlot(
             slot_id=d["id"],
             filename=d["filename"],

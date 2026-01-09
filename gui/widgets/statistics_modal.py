@@ -1,4 +1,6 @@
-# gui/widgets/statistics_modal.py
+"""
+Statistics modal showing detailed game metrics.
+"""
 
 import pygame
 from gui.widgets.modal import Modal
@@ -8,7 +10,12 @@ from engine.move import Player
 
 
 class StatisticsModal(Modal):
+    """
+    Modal displaying detailed match statistics.
+    """
+
     def __init__(self, screen_size, move_history, final_score, board, on_close):
+        """Creates the statistics modal."""
         w, h = screen_size
 
         modal_w = 520
@@ -23,7 +30,6 @@ class StatisticsModal(Modal):
         self.board = board
         self.on_close = on_close
 
-        # Close button
         btn_w = 200
         btn_h = 44
         self.btn_close = Button(
@@ -40,23 +46,22 @@ class StatisticsModal(Modal):
         )
 
         self.add(self.btn_close)
-
-        # Precompute stats
         self.stats = self._compute_stats()
 
     def _close(self):
+        """Closes the modal."""
         self.active = False
         if self.on_close:
             self.on_close()
 
     def _compute_stats(self):
+        """Computes statistics from the game state."""
         moves_black = 0
         moves_white = 0
         passes_black = 0
         passes_white = 0
 
         for m in self.move_history:
-            # m poate fi Move sau ("PASS", player)
             if isinstance(m, tuple) and m[0] == "PASS":
                 player = m[1]
                 if player == Player.BLACK:
@@ -64,7 +69,6 @@ class StatisticsModal(Modal):
                 else:
                     passes_white += 1
             else:
-                # presupunem Move
                 if m.player == Player.BLACK:
                     moves_black += 1
                 else:
@@ -79,8 +83,8 @@ class StatisticsModal(Modal):
             "moves_white": moves_white,
             "passes_black": passes_black,
             "passes_white": passes_white,
-            "captured_black": self.board.captured_white,  # black captured white
-            "captured_white": self.board.captured_black,  # white captured black
+            "captured_black": self.board.captured_white,
+            "captured_white": self.board.captured_black,
             "territory_black": territory.get("black", 0),
             "territory_white": territory.get("white", 0),
             "stones_black": stones.get("black", 0),
@@ -90,6 +94,7 @@ class StatisticsModal(Modal):
         }
 
     def handle_event(self, event, mouse_pos=None):
+        """Handles input events."""
         if not self.active:
             return
         if mouse_pos is None and hasattr(event, "pos"):
@@ -98,17 +103,15 @@ class StatisticsModal(Modal):
         super().handle_event(event, mouse_pos)
 
     def render(self, surface):
+        """Renders the statistics modal."""
         if not self.active:
             return
 
         super().render(surface)
 
-        # Draw content
         font_title = theme.get_font("display", 32)
         font = theme.get_font("display", 20)
-        font_small = theme.get_font("display", 18)
 
-        # Title
         title = font_title.render("Game Statistics", True, (40, 30, 20))
         title_rect = title.get_rect(midtop=(self.rect.centerx, self.rect.top + 20))
         surface.blit(title, title_rect)
@@ -147,7 +150,7 @@ class StatisticsModal(Modal):
 
         yy = y
         for line in lines:
-            if line == "":
+            if not line:
                 yy += line_h // 2
                 continue
 
@@ -155,7 +158,6 @@ class StatisticsModal(Modal):
             surface.blit(txt, (x, yy))
             yy += line_h
 
-        # Render children (button)
         for child in self.children:
             if hasattr(child, "render"):
                 child.render(surface)
